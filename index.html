@@ -53,6 +53,10 @@
 </head>
 <body class="text-gray-800 antialiased selection:bg-uplusPink selection:text-white p-3 md:p-6">
 
+    <!-- ========================================================================= -->
+    <!-- ★ [멀티라인 계산기 - 1. 화면(HTML) 영역 시작] ★ -->
+    <!-- UI/항목 수정 후 이 구간(시작~끝)만 교체/붙여넣기 하시면 됩니다. -->
+    <!-- ========================================================================= -->
     <div class="bg-white rounded-2xl max-w-[440px] w-full mx-auto p-4 md:p-6 shadow-xl border border-slate-100">
         <div class="text-center mb-3">
             <h3 class="text-base md:text-lg font-black text-gray-900">다회선 맞춤 견적 시뮬레이터</h3>
@@ -107,7 +111,7 @@
                             <button type="button" onclick="toggleTvTotalMode()" id="tv-mode-btn" class="text-[6px] md:text-[8px] bg-slate-200 hover:bg-slate-300 text-slate-600 px-1.5 py-[2px] rounded border border-slate-300 tracking-tight leading-none shadow-sm transition-colors active:scale-95">직접입력</button>
                         </label>
                         <select id="sim-tvTotal-select" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs font-bold text-uplus sim-select bg-white block"></select>
-                        <input type="number" id="sim-tvTotal" value="75" class="hidden w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs font-bold text-uplus sim-input bg-white">
+                        <input type="number" id="sim-tvTotal" value="15" class="hidden w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs font-bold text-uplus sim-input bg-white">
                     </div>
                     <div class="col-span-2 grid grid-cols-2 gap-2 border-t border-slate-200 pt-2 mt-1">
                         <div class="flex items-center gap-1.5">
@@ -118,9 +122,13 @@
                             <input type="checkbox" id="sim-freeUHD3" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus">
                             <label for="sim-freeUHD3" class="text-[10px] md:text-xs text-slate-700 font-bold">UHD3무료</label>
                         </div>
-                        <div class="flex items-center gap-1.5 col-span-2">
+                        <div class="flex items-center gap-1.5">
                             <input type="checkbox" id="sim-UHD4" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus" checked>
                             <label for="sim-UHD4" class="text-[10px] md:text-xs text-slate-700 font-bold">UHD4</label>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="checkbox" id="sim-recontract31" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus" checked>
+                            <label for="sim-recontract31" class="text-[10px] md:text-xs text-uplus font-bold">31개월차 재약정</label>
                         </div>
                         <div class="col-span-2 flex items-center mt-1">
                             <label class="text-[9px] md:text-[10px] font-bold text-slate-400 mr-1.5">상품권 기준:</label>
@@ -135,7 +143,7 @@
                 <!-- 요금 상세 내역 -->
                 <div class="mb-1 flex justify-between items-end px-1">
                     <h3 class="text-xs md:text-sm font-bold text-slate-800 tracking-tight">
-                        ■ 요금 상세 내역 <span class="text-[9px] md:text-[10px] font-normal text-slate-500 ml-1">총 <span id="sim-displayTotalLines" class="font-bold text-uplus">75</span>회선</span>
+                        ■ 요금 상세 내역 <span class="text-[9px] md:text-[10px] font-normal text-slate-500 ml-1">총 <span id="sim-displayTotalLines" class="font-bold text-uplus">15</span>회선</span>
                     </h3>
                     <span class="text-[8px] md:text-[9px] text-slate-400">단위: 원(VAT별도)</span>
                 </div>
@@ -165,6 +173,10 @@
                                 <li class="flex items-start gap-1">
                                     <span class="text-uplus font-bold">•</span>
                                     <span>광케이블 단독 선로 설치비 무상</span>
+                                </li>
+                                <li id="sim-recontractItem" class="flex items-start gap-1">
+                                    <span class="text-uplus font-bold">•</span>
+                                    <span id="sim-recontractText" class="font-bold text-slate-800">31개월차 재약정 진행 가능</span>
                                 </li>
                             </ul>
                             <div class="pt-1.5 border-t border-slate-200 flex flex-col">
@@ -198,76 +210,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- 타사(KT/SK) 요금 비교 및 지원금 펜딩(월할 상계) 보드 -->
-                    <div class="mt-1 pt-2 border-t-2 border-dashed border-slate-200">
-                        <div class="flex justify-between items-center mb-1.5 px-1">
-                            <h3 class="text-xs md:text-sm font-black text-slate-900 flex items-center gap-1">
-                                <span class="text-uplus">■</span> 타사(KT/SK) 요금 GAP 및 지원금 펜딩 분석
-                            </h3>
-                            <span class="text-[8px] md:text-[9px] bg-pink-50 text-uplus font-bold px-1.5 py-0.5 rounded border border-pink-200">월할 상계 기준</span>
-                        </div>
-
-                        <div class="p-3 bg-gradient-to-br from-slate-50 to-pink-50/40 rounded-lg border border-pink-200/80 shadow-sm">
-                            <!-- 기존 요금 입력 바 -->
-                            <div class="flex items-center justify-between bg-white p-2 rounded-md border border-slate-200 mb-2.5">
-                                <div class="flex items-center gap-1.5">
-                                    <select id="sim-compCarrier" class="text-[10px] md:text-xs font-bold text-slate-700 bg-slate-100 rounded px-1.5 py-1 outline-none">
-                                        <option value="KT">KT 기존</option>
-                                        <option value="SK">SK 기존</option>
-                                        <option value="타사">타사 기존</option>
-                                    </select>
-                                    <span class="text-[10px] md:text-xs font-bold text-slate-600">월 납부액</span>
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <input type="text" id="sim-compPrice" value="400,000" inputmode="numeric" class="w-[95px] md:w-[110px] text-right font-black text-xs md:text-sm text-slate-800 border-b-2 border-uplus focus:outline-none bg-transparent px-1">
-                                    <span class="text-[10px] md:text-xs font-bold text-slate-600">원</span>
-                                </div>
-                            </div>
-
-                            <!-- 3단 비교 카드 보드 -->
-                            <div class="grid grid-cols-3 gap-1.5 text-center mb-2.5">
-                                <div class="bg-white p-2 rounded border border-slate-200 flex flex-col justify-between">
-                                    <span id="sim-compLabel" class="text-[9px] font-bold text-slate-500">KT 기존 요금</span>
-                                    <div class="my-1">
-                                        <span id="sim-boardCompPrice" class="text-[11px] md:text-xs font-black text-slate-700">400,000</span><span class="text-[8px] text-slate-500">원</span>
-                                    </div>
-                                    <span class="text-[8px] text-slate-400">VAT 포함 기준</span>
-                                </div>
-
-                                <div class="bg-white p-2 rounded border border-slate-200 flex flex-col justify-between">
-                                    <span class="text-[9px] font-bold text-slate-500">U+ 청구 요금</span>
-                                    <div class="my-1">
-                                        <span id="sim-boardUplusPrice" class="text-[11px] md:text-xs font-black text-slate-800">0</span><span class="text-[8px] text-slate-500">원</span>
-                                    </div>
-                                    <span id="sim-boardRawGap" class="text-[8px] font-bold text-amber-600">단순차 +0원</span>
-                                </div>
-
-                                <div class="bg-uplus p-2 rounded text-white shadow-sm flex flex-col justify-between">
-                                    <span class="text-[9px] font-bold text-pink-100">U+ 실질 체감액</span>
-                                    <div class="my-1">
-                                        <span id="sim-boardEffectivePrice" class="text-[11px] md:text-xs font-black text-white">0</span><span class="text-[8px] text-pink-200">원</span>
-                                    </div>
-                                    <span id="sim-boardMonthlySupport" class="text-[8px] font-bold text-pink-100 bg-black/20 rounded px-1 py-0.5">-0원/월 펜딩</span>
-                                </div>
-                            </div>
-
-                            <!-- 최종 GAP 요약 박스 -->
-                            <div class="bg-white rounded-md p-2.5 border border-pink-200 flex flex-col gap-1">
-                                <div class="flex justify-between items-center text-[9px] md:text-[10px] text-slate-500">
-                                    <span>지원금 펜딩 산출 (<span id="sim-pendingFormula">0만원 ÷ 60개월</span>)</span>
-                                    <span class="font-bold text-uplus">매월 <span id="sim-monthlySupportText">0</span>원 지원 효과</span>
-                                </div>
-                                <div class="border-t border-slate-100 pt-1.5 mt-0.5 flex justify-between items-center">
-                                    <span class="text-[10px] md:text-xs font-black text-slate-800">최종 월 요금 GAP (실질 차액)</span>
-                                    <div id="sim-finalGapBadge" class="text-right">
-                                        <span id="sim-finalGapAmount" class="text-sm md:text-base font-black text-blue-600">0원</span>
-                                        <span id="sim-finalGapDesc" class="block text-[8px] font-bold text-slate-500">기존 대비 월 부담 차이</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -276,10 +218,16 @@
             견적서 이미지 저장하기
         </button>
     </div>
+    <!-- ========================================================================= -->
+    <!-- ★ [멀티라인 계산기 - 1. 화면(HTML) 영역 끝] ★ -->
+    <!-- ========================================================================= -->
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const simInputs = ['sim-contract', 'sim-internet', 'sim-tv', 'sim-tvTotal', 'sim-freeWifi', 'sim-freeUHD3', 'sim-UHD4', 'sim-facility', 'sim-compCarrier'];
+            // =========================================================================
+            // ★ [멀티라인 계산기 - 2. 초기설정 및 회선목록(1~200) 생성 영역 시작] ★
+            // =========================================================================
+            const simInputs = ['sim-contract', 'sim-internet', 'sim-tv', 'sim-tvTotal', 'sim-freeWifi', 'sim-freeUHD3', 'sim-UHD4', 'sim-recontract31', 'sim-facility', 'sim-docDate'];
             simInputs.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -290,16 +238,6 @@
                 }
             });
 
-            // 타사 기존 요금 입력 필드 콤마 포맷팅 및 실시간 계산 연결
-            const compPriceInput = document.getElementById('sim-compPrice');
-            if (compPriceInput) {
-                compPriceInput.addEventListener('input', function(e) {
-                    const rawVal = e.target.value.replace(/[^0-9]/g, '');
-                    e.target.value = rawVal ? parseInt(rawVal, 10).toLocaleString() : '';
-                    updateSimTable();
-                });
-            }
-
             const today = new Date().toISOString().split('T')[0];
             const dateInput = document.getElementById('sim-docDate');
             if (dateInput) dateInput.value = today;
@@ -307,10 +245,10 @@
             const tvSelect = document.getElementById('sim-tvTotal-select');
             if (tvSelect) {
                 for (let i = 1; i <= 200; i++) {
-                    const opt = document.createElement('option');
+                    let opt = document.createElement('option');
                     opt.value = i;
                     opt.innerText = i + ' 회선';
-                    if (i === 75) opt.selected = true;
+                    if (i === 15) opt.selected = true;
                     tvSelect.appendChild(opt);
                 }
                 tvSelect.addEventListener('change', function() {
@@ -324,8 +262,14 @@
 
             // 페이지 로드 시 최초 계산 실행
             updateSimTable();
+            // =========================================================================
+            // ★ [멀티라인 계산기 - 2. 초기설정 및 회선목록(1~200) 생성 영역 끝] ★
+            // =========================================================================
         });
 
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 3. 총 회선수 직접입력/목록선택 전환 함수 시작] ★
+        // =========================================================================
         function toggleTvTotalMode() {
             const input = document.getElementById('sim-tvTotal');
             const select = document.getElementById('sim-tvTotal-select');
@@ -338,7 +282,7 @@
                 input.classList.add('hidden');
                 modeBtn.innerText = '직접입력';
                 
-                let val = parseInt(input.value, 10) || 75;
+                let val = parseInt(input.value) || 15;
                 if (val < 1) val = 1;
                 if (val > 200) val = 200; 
                 select.value = val;
@@ -351,7 +295,14 @@
             }
             updateSimTable();
         }
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 3. 총 회선수 직접입력/목록선택 전환 함수 끝] ★
+        // =========================================================================
 
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 4. 요금 및 상품권 단가표(DB) 시작] ★
+        // 요금 단가나 상품권 금액만 바꾸실 때는 이 구간만 수정/붙여넣기 하시면 됩니다.
+        // =========================================================================
         const simPriceDB = {
             "3": { 
                 internet: {
@@ -393,7 +344,14 @@
                 } 
             }
         };
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 4. 요금 및 상품권 단가표(DB) 끝] ★
+        // =========================================================================
 
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 5. 핵심 계산 수식 영역 시작] ★
+        // 회선 배분, WIFI/셋톱 무료 조건, 부가세, 상품권 합산 수식을 수정하는 구간입니다.
+        // =========================================================================
         function updateSimTable() {
             const contractEl = document.getElementById('sim-contract');
             const internetTypeEl = document.getElementById('sim-internet');
@@ -404,18 +362,21 @@
             const freeWifiEl = document.getElementById('sim-freeWifi');
             const freeUHD3El = document.getElementById('sim-freeUHD3');
             const uhd4El = document.getElementById('sim-UHD4');
+            const recontract31El = document.getElementById('sim-recontract31');
+            const docDateEl = document.getElementById('sim-docDate');
 
             if (!contractEl || !internetTypeEl || !tvTypeEl || !tvTotalEl || !facilityTypeEl) return;
 
             const contract = contractEl.value;
             const internetType = internetTypeEl.value;
             const tvType = tvTypeEl.value;
-            const tvTotal = parseInt(tvTotalEl.value, 10) || 0;
+            const tvTotal = parseInt(tvTotalEl.value) || 0;
             const facilityType = facilityTypeEl.value;
             
             const freeWifi = freeWifiEl ? freeWifiEl.checked : false;
             const freeUHD3 = freeUHD3El ? freeUHD3El.checked : false;
             const isUHD4 = uhd4El ? uhd4El.checked : false;
+            const isRecontract31 = recontract31El ? recontract31El.checked : false;
 
             const internetQty = Math.ceil(tvTotal / 8); 
             const tvMainQty = internetQty; 
@@ -425,7 +386,35 @@
             if (displayTotalLines) displayTotalLines.innerText = tvTotal;
             
             const contractBasis = document.getElementById('sim-contractBasis');
-            if (contractBasis) contractBasis.innerText = contract + "년 약정 기준";
+            if (contractBasis) {
+                contractBasis.innerText = isRecontract31
+                    ? `${contract}년 약정 기준 (31개월차 재약정 적용)`
+                    : `${contract}년 약정 기준`;
+            }
+
+            // 31개월차 재약정 도래 예정월 계산 (발행일 기준 +30개월 = 31개월차)
+            const recontractItem = document.getElementById('sim-recontractItem');
+            const recontractText = document.getElementById('sim-recontractText');
+            if (recontractItem && recontractText) {
+                if (isRecontract31) {
+                    recontractItem.classList.remove('hidden');
+                    let dateLabel = '';
+                    if (docDateEl && docDateEl.value) {
+                        const parts = docDateEl.value.split('-');
+                        if (parts.length >= 2) {
+                            const baseYear = parseInt(parts[0], 10);
+                            const baseMonth = parseInt(parts[1], 10);
+                            const totalMonths = (baseYear * 12) + (baseMonth - 1) + 30;
+                            const targetYear = Math.floor(totalMonths / 12);
+                            const targetMonth = String((totalMonths % 12) + 1).padStart(2, '0');
+                            dateLabel = ` (예정: ${targetYear}년 ${targetMonth}월)`;
+                        }
+                    }
+                    recontractText.innerHTML = `개통 후 <span class="text-uplus">31개월차 재약정</span> 진행 가능${dateLabel}`;
+                } else {
+                    recontractItem.classList.add('hidden');
+                }
+            }
 
             const tbody = document.getElementById('sim-priceTable');
             if (!tbody) return;
@@ -501,60 +490,14 @@
             const totalVoucher = voucherBase * tvTotal;
             const voucherTotalEl = document.getElementById('sim-voucherTotal');
             if (voucherTotalEl) voucherTotalEl.innerText = totalVoucher.toLocaleString();
-
-            // 타사(KT/SK) 요금 GAP 및 지원금 펜딩(월할 상계) 계산 로직
-            const compCarrier = document.getElementById('sim-compCarrier')?.value || 'KT';
-            const compPriceRaw = document.getElementById('sim-compPrice')?.value.replace(/[^0-9]/g, '') || '0';
-            const compPrice = parseInt(compPriceRaw, 10) || 0;
-
-            const contractMonths = parseInt(contract, 10) * 12; // 3년=36개월, 5년=60개월
-            const monthlySupport = Math.round(totalVoucher / contractMonths); // 월 펜딩(지원금 월할액)
-            const effectiveUplusTotal = grandTotal - monthlySupport; // U+ 실질 체감 월 납부액
-            const rawGap = grandTotal - compPrice; // 단순 청구액 GAP
-            const finalGap = effectiveUplusTotal - compPrice; // 펜딩 적용 후 최종 월 요금 GAP
-
-            const compLabelEl = document.getElementById('sim-compLabel');
-            if (compLabelEl) compLabelEl.innerText = `${compCarrier} 기존 요금`;
-
-            const boardCompPriceEl = document.getElementById('sim-boardCompPrice');
-            if (boardCompPriceEl) boardCompPriceEl.innerText = compPrice.toLocaleString();
-
-            const boardUplusPriceEl = document.getElementById('sim-boardUplusPrice');
-            if (boardUplusPriceEl) boardUplusPriceEl.innerText = grandTotal.toLocaleString();
-
-            const boardRawGapEl = document.getElementById('sim-boardRawGap');
-            if (boardRawGapEl) {
-                const sign = rawGap > 0 ? '+' : '';
-                boardRawGapEl.innerText = `단순차 ${sign}${rawGap.toLocaleString()}원`;
-            }
-
-            const boardEffectivePriceEl = document.getElementById('sim-boardEffectivePrice');
-            if (boardEffectivePriceEl) boardEffectivePriceEl.innerText = effectiveUplusTotal.toLocaleString();
-
-            const boardMonthlySupportEl = document.getElementById('sim-boardMonthlySupport');
-            if (boardMonthlySupportEl) boardMonthlySupportEl.innerText = `-${monthlySupport.toLocaleString()}원/월 펜딩`;
-
-            const pendingFormulaEl = document.getElementById('sim-pendingFormula');
-            if (pendingFormulaEl) pendingFormulaEl.innerText = `${(totalVoucher / 10000).toLocaleString()}만원 ÷ ${contractMonths}개월`;
-
-            const monthlySupportTextEl = document.getElementById('sim-monthlySupportText');
-            if (monthlySupportTextEl) monthlySupportTextEl.innerText = monthlySupport.toLocaleString();
-
-            const finalGapAmountEl = document.getElementById('sim-finalGapAmount');
-            const finalGapDescEl = document.getElementById('sim-finalGapDesc');
-            if (finalGapAmountEl && finalGapDescEl) {
-                if (finalGap <= 0) {
-                    finalGapAmountEl.className = "text-sm md:text-base font-black text-blue-600";
-                    finalGapAmountEl.innerText = `${Math.abs(finalGap).toLocaleString()}원 절감`;
-                    finalGapDescEl.innerText = `${compCarrier} 기존 대비 매월 이득`;
-                } else {
-                    finalGapAmountEl.className = "text-sm md:text-base font-black text-uplus";
-                    finalGapAmountEl.innerText = `+${finalGap.toLocaleString()}원 차이`;
-                    finalGapDescEl.innerText = `지원금 펜딩 후 실제 월 추가부담`;
-                }
-            }
         }
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 5. 핵심 계산 수식 영역 끝] ★
+        // =========================================================================
 
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 6. 견적서 이미지 저장 함수 시작] ★
+        // =========================================================================
         async function performCapture(captureAreaId, fileNameBase, btn) {
             const captureArea = document.getElementById(captureAreaId);
             if (!captureArea) return;
@@ -644,6 +587,9 @@
                 dateSpan.remove();
             }
         }
+        // =========================================================================
+        // ★ [멀티라인 계산기 - 6. 견적서 이미지 저장 함수 끝] ★
+        // =========================================================================
     </script>
 </body>
 </html>
