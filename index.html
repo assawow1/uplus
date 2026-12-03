@@ -956,10 +956,11 @@
             }
         }
 
-        // A4 표준 출력 비율(210mm × 297mm, 150 DPI 기준 고화질) 상수
-        const A4_WIDTH = 1240;
-        const A4_HEIGHT = 1754;
-        const A4_RENDER_WIDTH = 740; // A4 인쇄 시 가독성과 가로 여백이 가장 균형 잡힌 렌더 폭
+        // A4 표준 출력 비율(210mm × 297mm, 300 DPI급 초고화질) 상수
+        const A4_WIDTH = 2480;
+        const A4_HEIGHT = 3508;
+        const A4_MARGIN = 36; // 약 1.4% 최소 여백으로 화면 꽉 차게 출력
+        const A4_RENDER_WIDTH = 760;
 
         // 비차단 저장 완료 토스트 표시
         function showSaveToast(message) {
@@ -971,7 +972,7 @@
             toast._timer = setTimeout(() => toast.classList.add('hidden'), 2800);
         }
 
-        // 캡처된 캔버스를 정확한 A4(1240×1754) 용지 비율 캔버스에 깔끔하게 배치
+        // 캡처된 캔버스를 정확한 A4(2480×3508, 300 DPI) 용지 비율 캔버스에 최소 여백으로 배치
         function composeToA4Canvas(sourceCanvas, alignVertical = 'top') {
             const a4Canvas = document.createElement('canvas');
             a4Canvas.width = A4_WIDTH;
@@ -982,11 +983,8 @@
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, A4_WIDTH, A4_HEIGHT);
 
-            // 깔끔한 A4 인쇄 여백 (모바일 보기 시에도 가로 면적이 꽉 차 보이도록 최소화)
-            const marginX = 32;
-            const marginY = 32;
-            const maxW = A4_WIDTH - marginX * 2;
-            const maxH = A4_HEIGHT - marginY * 2;
+            const maxW = A4_WIDTH - A4_MARGIN * 2;
+            const maxH = A4_HEIGHT - A4_MARGIN * 2;
 
             const scale = Math.min(maxW / sourceCanvas.width, maxH / sourceCanvas.height);
             const drawW = Math.round(sourceCanvas.width * scale);
@@ -994,12 +992,43 @@
             const offsetX = Math.round((A4_WIDTH - drawW) / 2);
             const offsetY = alignVertical === 'center'
                 ? Math.round((A4_HEIGHT - drawH) / 2)
-                : marginY;
+                : A4_MARGIN;
 
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(sourceCanvas, offsetX, offsetY, drawW, drawH);
             return a4Canvas;
+        }
+
+        // 콘텐츠가 A4 비율(1:1.414)에 가장 가깝게 채워지도록 오프스크린 렌더 폭을 자동 계산 (불필요한 상하/좌우 여백 제거)
+        function fitOffscreenWidthToA4(wrapper, minW = 520, maxW = 860) {
+            const targetRatio = (A4_HEIGHT - A4_MARGIN * 2) / (A4_WIDTH - A4_MARGIN * 2);
+            let bestW = A4_RENDER_WIDTH;
+            let bestDiff = Infinity;
+
+            for (let w = minW; w <= maxW; w += 16) {
+                wrapper.style.width = `${w}px`;
+                const h = wrapper.scrollHeight;
+                const ratio = h / w;
+                const diff = Math.abs(ratio - targetRatio);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestW = w;
+                }
+            }
+            wrapper.style.width = `${bestW}px`;
+            return bestW;
+        }
+
+        // html2canvas 캡처 시 한글 배지 텍스트가 아래로 치우치지 않도록 수직 정렬 보정
+        function normalizeBadgesForCapture(root) {
+            root.querySelectorAll('span[class*="rounded"]').forEach(span => {
+                if (span.dataset.captureCheckbox === 'true') return;
+                span.style.lineHeight = '1.25';
+                span.style.paddingTop = '3px';
+                span.style.paddingBottom = '4px';
+                span.style.verticalAlign = 'middle';
+            });
         }
 
         // 복제된 오프스크린 DOM의 폼 요소(select/input/checkbox)를 깨짐 없는 정적 텍스트/배지로 변환
@@ -1018,8 +1047,13 @@
                 }
                 const selectedText = srcSel.options[srcSel.selectedIndex]?.text || '';
                 const div = document.createElement('div');
-                div.className = clnSel.className.replace('sim-select', '').trim() + ' flex items-center';
+                div.className = clnSel.className.replace('sim-select', '').trim();
+                div.style.display = 'inline-flex';
+                div.style.alignItems = 'center';
+                div.style.lineHeight = '1.3';
                 div.style.minHeight = '26px';
+                div.style.paddingTop = '3px';
+                div.style.paddingBottom = '4px';
                 div.innerText = selectedText;
                 clnSel.parentNode.replaceChild(div, clnSel);
             });
@@ -1035,6 +1069,7 @@
                 }
                 if (srcInp.type === 'checkbox') {
                     const box = document.createElement('span');
+                    box.dataset.captureCheckbox = 'true';
                     box.style.display = 'inline-flex';
                     box.style.alignItems = 'center';
                     box.style.justifyContent = 'center';
@@ -1058,13 +1093,82 @@
                 } else if (srcInp.type === 'date') {
                     const span = document.createElement('span');
                     span.className = 'text-xs font-bold text-white inline-block';
+                    span.style.lineHeight = '1.3';
                     span.innerText = srcInp.value ? srcInp.value.replace(/-/g, '.') : '';
                     clnInp.parentNode.replaceChild(span, clnInp);
-                } else {
+                } else if (srcInp.id === 'sim-compPrice') {
+                    // 기존 월 납부액 입력창: 밑줄이 글자를 가리지 않도록 여백 및 기준선 보정
                     const div = document.createElement('div');
-                    div.className = clnInp.className + ' flex items-center justify-end';
+                    div.className = clnInp.className.replace(/border-b-2|border-uplus/g, '').trim();
+                    div.style.display = 'inline-block';
+                    div.style.textAlign = 'right';
+                    div.style.lineHeight = '1.35';
+                    div.style.padding = '2px 4px 5px 4px';
+                    div.style.borderBottom = '2px solid #E6007E';
                     div.innerText = srcInp.value;
                     clnInp.parentNode.replaceChild(div, clnInp);
+                } else {
+                    const div = document.createElement('div');
+                    div.className = clnInp.className;
+                    div.style.display = 'flex';
+                    div.style.alignItems = 'center';
+                    div.style.lineHeight = '1.3';
+                    div.style.minHeight = '26px';
+                    div.innerText = srcInp.value;
+                    clnInp.parentNode.replaceChild(div, clnInp);
+                }
+            });
+        }
+
+        // 오프스크린 요소를 뷰포트/모달 overflow 제약 없이 초고화질(300 DPI급)로 잘림 없이 캡처
+        async function captureOffscreenElement(wrapper, renderW) {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const targetId = wrapper.id;
+            const estimatedH = Math.max(wrapper.scrollHeight, Math.ceil(wrapper.getBoundingClientRect().height));
+            // 목표 A4 해상도(2480px)에 맞춰 업스케일링 없이 선명하게 렌더되도록 배율 동적 산출
+            const dynamicScale = Math.min(3.8, Math.max(3.0, (A4_WIDTH - A4_MARGIN * 2) / renderW));
+
+            return html2canvas(wrapper, {
+                scale: dynamicScale,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                width: renderW,
+                windowWidth: renderW + 40,
+                windowHeight: Math.max(estimatedH + 600, 2400),
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (clonedDoc) => {
+                    // 복제 문서의 overflow/높이 제한을 완전히 해제해 하단(30개월 등) 잘림 방지
+                    clonedDoc.documentElement.style.overflow = 'visible';
+                    clonedDoc.documentElement.style.height = 'auto';
+                    clonedDoc.documentElement.style.maxWidth = 'none';
+                    clonedDoc.documentElement.style.width = `${renderW + 40}px`;
+
+                    clonedDoc.body.style.overflow = 'visible';
+                    clonedDoc.body.style.height = 'auto';
+                    clonedDoc.body.style.maxWidth = 'none';
+                    clonedDoc.body.style.width = `${renderW + 40}px`;
+                    clonedDoc.body.style.margin = '0';
+                    clonedDoc.body.style.padding = '0';
+
+                    const clonedWrapper = clonedDoc.getElementById(targetId);
+                    if (clonedWrapper) {
+                        Array.from(clonedDoc.body.children).forEach(child => {
+                            if (child !== clonedWrapper) {
+                                child.style.display = 'none';
+                            }
+                        });
+                        clonedWrapper.style.position = 'static';
+                        clonedWrapper.style.left = '0';
+                        clonedWrapper.style.top = '0';
+                        clonedWrapper.style.width = `${renderW}px`;
+                        clonedWrapper.style.height = 'auto';
+                        clonedWrapper.style.overflow = 'visible';
+                    }
                 }
             });
         }
@@ -1106,13 +1210,13 @@
             showSaveToast(toastMessage);
         }
 
-        // 월별 상세 로드맵 전체를 A4 2장(1페이지: 1~30개월 / 2페이지: 31개월~종료 + 누적 요약)으로 분할 저장
+        // 월별 상세 로드맵 전체를 초고화질 A4 2장(1페이지: 1~30개월 / 2페이지: 31개월~종료 + 누적 요약)으로 잘림 없이 분할 저장
         async function captureAndSaveRoadmap(btn) {
             const sourceEl = document.getElementById('roadmap-capture-area');
             if (!sourceEl || !latestSimState) return;
 
             const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<span>A4 2장 이미지 생성 중... ⏳</span>';
+            btn.innerHTML = '<span>초고화질 A4 2장 생성 중... ⏳</span>';
             btn.style.pointerEvents = 'none';
             btn.style.opacity = '0.8';
 
@@ -1123,12 +1227,13 @@
             const page1Rows = allRows.slice(0, splitIndex);
             const page2Rows = allRows.slice(splitIndex);
 
-            const createOffscreenPage = (pageNum) => {
+            const createOffscreenPage = (pageNum, renderW) => {
                 const wrapper = document.createElement('div');
+                wrapper.id = `offscreen-roadmap-page-${pageNum}-${Date.now()}`;
                 wrapper.style.position = 'absolute';
                 wrapper.style.top = '0';
                 wrapper.style.left = '-9999px';
-                wrapper.style.width = `${A4_RENDER_WIDTH}px`;
+                wrapper.style.width = `${renderW}px`;
                 wrapper.style.backgroundColor = '#ffffff';
                 wrapper.style.zIndex = '-1';
 
@@ -1136,22 +1241,24 @@
                 card.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
 
                 if (pageNum === 1) {
-                    // 1페이지: 브랜드 헤더 + 3단 요약 + 할인 기준 바 + 1~30개월 테이블
+                    // 1페이지: 브랜드 헤더 + 3단 요약 + 할인 기준 바 + 1~30개월 테이블 + 하단 페이지 표시
                     card.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
 
                     const body = document.createElement('div');
-                    body.className = 'p-3.5';
+                    body.style.padding = '12px 14px';
                     body.appendChild(document.getElementById('rm-sec-stages').cloneNode(true));
                     body.appendChild(document.getElementById('rm-sec-criteria').cloneNode(true));
 
                     const tableWrap = document.getElementById('rm-sec-table').cloneNode(true);
+                    tableWrap.style.marginBottom = '8px';
                     const tbody = tableWrap.querySelector('tbody');
                     tbody.innerHTML = '';
                     page1Rows.forEach(r => tbody.appendChild(r.cloneNode(true)));
                     body.appendChild(tableWrap);
 
                     const pageFooter = document.createElement('div');
-                    pageFooter.className = 'flex justify-between items-center text-[10px] text-slate-400 pt-1 px-1';
+                    pageFooter.className = 'flex justify-between items-center text-[10px] text-slate-400 px-1';
+                    pageFooter.style.paddingTop = '2px';
                     pageFooter.innerHTML = `<span>LG Uplus Business Roadmap · 1~${page1Rows.length}개월 구간</span><span class="font-bold text-slate-600">1 / 2 페이지</span>`;
                     body.appendChild(pageFooter);
 
@@ -1173,10 +1280,11 @@
                     card.appendChild(contHeader);
 
                     const body = document.createElement('div');
-                    body.className = 'p-3.5';
+                    body.style.padding = '12px 14px';
 
                     if (page2Rows.length > 0) {
                         const tableWrap = document.getElementById('rm-sec-table').cloneNode(true);
+                        tableWrap.style.marginBottom = '10px';
                         const tbody = tableWrap.querySelector('tbody');
                         tbody.innerHTML = '';
                         page2Rows.forEach(r => tbody.appendChild(r.cloneNode(true)));
@@ -1187,55 +1295,52 @@
                     body.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
 
                     const pageFooter = document.createElement('div');
-                    pageFooter.className = 'flex justify-between items-center text-[10px] text-slate-400 pt-2 px-1';
+                    pageFooter.className = 'flex justify-between items-center text-[10px] text-slate-400 px-1';
+                    pageFooter.style.paddingTop = '6px';
                     pageFooter.innerHTML = `<span>LG Uplus Business Roadmap · ${splitIndex + 1}~${s.contractMonths}개월 및 최종 요약</span><span class="font-bold text-slate-600">2 / 2 페이지</span>`;
                     body.appendChild(pageFooter);
 
                     card.appendChild(body);
                 }
 
-                // A4 출력 시 테이블 가독성을 높이기 위해 폰트/여백 통일
+                // A4 2장에 1~30개월 / 31~60개월이 여백 균형 있게 들어가도록 테이블 셀 폰트·행간 통일
                 card.querySelectorAll('table th, table td').forEach(cell => {
                     cell.style.fontSize = '11px';
-                    cell.style.paddingTop = '4.5px';
-                    cell.style.paddingBottom = '4.5px';
+                    cell.style.lineHeight = '1.25';
+                    cell.style.paddingTop = '4px';
+                    cell.style.paddingBottom = '4px';
                     cell.style.paddingLeft = '8px';
                     cell.style.paddingRight = '8px';
                 });
 
+                normalizeBadgesForCapture(card);
                 wrapper.appendChild(card);
                 document.body.appendChild(wrapper);
                 return wrapper;
             };
 
-            const page1Wrapper = createOffscreenPage(1);
-            const page2Wrapper = createOffscreenPage(2);
+            let page1Wrapper = null;
+            let page2Wrapper = null;
 
             try {
-                const rawCanvas1 = await html2canvas(page1Wrapper, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    width: A4_RENDER_WIDTH,
-                    height: page1Wrapper.scrollHeight,
-                    windowWidth: A4_RENDER_WIDTH,
-                    scrollX: 0,
-                    scrollY: 0
-                });
+                // 1페이지 생성 및 A4 비율 최적 폭 산출
+                page1Wrapper = createOffscreenPage(1, A4_RENDER_WIDTH);
+                const optimalWidth = fitOffscreenWidthToA4(page1Wrapper, 720, 840);
+                const rawCanvas1 = await captureOffscreenElement(page1Wrapper, optimalWidth);
+                const a4Canvas1 = composeToA4Canvas(rawCanvas1, 'center');
+                rawCanvas1.width = 0;
+                rawCanvas1.height = 0;
+                page1Wrapper.remove();
+                page1Wrapper = null;
 
-                const rawCanvas2 = await html2canvas(page2Wrapper, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    width: A4_RENDER_WIDTH,
-                    height: page2Wrapper.scrollHeight,
-                    windowWidth: A4_RENDER_WIDTH,
-                    scrollX: 0,
-                    scrollY: 0
-                });
-
-                const a4Canvas1 = composeToA4Canvas(rawCanvas1, 'top');
+                // 2페이지도 1페이지와 동일한 폭으로 통일하여 2장 연속 인쇄 시 규격 일관성 유지
+                page2Wrapper = createOffscreenPage(2, optimalWidth);
+                const rawCanvas2 = await captureOffscreenElement(page2Wrapper, optimalWidth);
                 const a4Canvas2 = composeToA4Canvas(rawCanvas2, 'top');
+                rawCanvas2.width = 0;
+                rawCanvas2.height = 0;
+                page2Wrapper.remove();
+                page2Wrapper = null;
 
                 const dateInput = document.getElementById('sim-docDate');
                 const dateStr = dateInput ? dateInput.value.replace(/-/g, '') : 'date';
@@ -1247,31 +1352,31 @@
                         { canvas: a4Canvas2, fileName: `${baseName}_2페이지.png` }
                     ],
                     `${baseName} (2장)`,
-                    '로드맵 A4 이미지 2장(1/2, 2/2 페이지) 저장 완료'
+                    '로드맵 초고화질 A4 이미지 2장(1/2, 2/2) 저장 완료'
                 );
             } catch (error) {
                 console.error('로드맵 A4 이미지 저장 오류:', error);
             } finally {
-                page1Wrapper.remove();
-                page2Wrapper.remove();
+                if (page1Wrapper) page1Wrapper.remove();
+                if (page2Wrapper) page2Wrapper.remove();
                 btn.innerHTML = originalHTML;
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
             }
         }
 
-        // 견적서 본문을 A4 1장(1240×1754) 규격으로 최적화하여 저장
+        // 견적서 본문을 여백 최소화·초고화질 A4 1장(2480×3508) 규격으로 최적화하여 저장
         async function captureAndSaveSim(btn) {
             const captureArea = document.getElementById('sim-capture-area');
             if (!captureArea) return;
 
             const originalHTML = btn.innerHTML;
-            btn.innerHTML = 'A4 견적서 이미지 생성 중... ⏳';
+            btn.innerHTML = '초고화질 A4 견적서 생성 중... ⏳';
             btn.style.pointerEvents = 'none';
             btn.style.opacity = '0.8';
 
-            // A4 비율에 가장 잘 맞도록 오프스크린 컨테이너(740px 폭)에 복제 후 캡처
             const offscreenWrapper = document.createElement('div');
+            offscreenWrapper.id = `offscreen-estimate-${Date.now()}`;
             offscreenWrapper.style.position = 'absolute';
             offscreenWrapper.style.top = '0';
             offscreenWrapper.style.left = '-9999px';
@@ -1287,22 +1392,18 @@
             clonedEl.style.overflow = 'visible';
 
             syncFormValuesForClone(captureArea, clonedEl);
+            normalizeBadgesForCapture(clonedEl);
             offscreenWrapper.appendChild(clonedEl);
             document.body.appendChild(offscreenWrapper);
 
             try {
-                const rawCanvas = await html2canvas(offscreenWrapper, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    width: A4_RENDER_WIDTH,
-                    height: offscreenWrapper.scrollHeight,
-                    windowWidth: A4_RENDER_WIDTH,
-                    scrollX: 0,
-                    scrollY: 0
-                });
+                // 콘텐츠 높이에 맞춰 A4 비율(1:1.414)에 딱 맞는 폭을 자동 산출하여 상하·좌우 과도한 여백 제거
+                const optimalWidth = fitOffscreenWidthToA4(offscreenWrapper, 520, 860);
+                const rawCanvas = await captureOffscreenElement(offscreenWrapper, optimalWidth);
+                const a4Canvas = composeToA4Canvas(rawCanvas, 'center');
+                rawCanvas.width = 0;
+                rawCanvas.height = 0;
 
-                const a4Canvas = composeToA4Canvas(rawCanvas, 'top');
                 const dateInput = document.getElementById('sim-docDate');
                 const dateStr = dateInput ? dateInput.value.replace(/-/g, '') : 'date';
                 const fileNameBase = `LGUplus_멀티라인_견적서_A4_${dateStr}`;
@@ -1310,7 +1411,7 @@
                 await saveCanvasImages(
                     [{ canvas: a4Canvas, fileName: `${fileNameBase}.png` }],
                     fileNameBase,
-                    '견적서 A4 이미지 저장 완료'
+                    '견적서 초고화질 A4 이미지 저장 완료'
                 );
             } catch (error) {
                 console.error('견적서 A4 이미지 저장 오류:', error);
