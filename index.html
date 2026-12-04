@@ -249,6 +249,12 @@
         .formal-rate-table .col-qty-last {
             border-bottom: 2px solid #000000 !important;
         }
+        .formal-rate-table .col-spec-cell {
+            padding-left: 6px;
+            padding-right: 6px;
+            white-space: nowrap;
+            letter-spacing: -0.02em;
+        }
         .formal-rate-table .group-cell {
             border-top: 1.5px solid #000000 !important;
             border-bottom: 1.5px solid #000000 !important;
@@ -761,9 +767,9 @@
                         <!-- 요금 상세 테이블 -->
                         <table class="formal-rate-table">
                             <colgroup>
-                                <col style="width:17%;">
-                                <col style="width:19%;">
-                                <col style="width:32%;">
+                                <col style="width:12%;">
+                                <col style="width:16.5%;">
+                                <col style="width:39.5%;">
                                 <col style="width:11%;">
                                 <col style="width:10%;">
                                 <col style="width:11%;">
@@ -2529,7 +2535,7 @@
                 }
                 html += `
                     <td style="text-align:center;">${item.name}</td>
-                    <td>${item.data.desc}</td>
+                    <td class="col-spec-cell">${item.data.desc}</td>
                     <td class="col-qty-cell">${qtyStr}</td>
                     <td style="text-align:right;">${item.data.price.toLocaleString()}</td>
                     <td style="text-align:right;">${amtStr}</td>
@@ -2540,7 +2546,7 @@
             html += `
                 <tr>
                     <td style="text-align:center;">실속형 / 주</td>
-                    <td rowspan="2">${db.tv['실속형'].desc}</td>
+                    <td rowspan="2" class="col-spec-cell">${db.tv['실속형'].desc}</td>
                     <td class="col-qty-cell">${isSilsok && s.tvMainQty > 0 ? s.tvMainQty.toLocaleString() : ''}</td>
                     <td style="text-align:right;">${db.tv['실속형'].main.toLocaleString()}</td>
                     <td style="text-align:right;">${isSilsok && s.tvMainQty > 0 ? (s.tvMainQty * db.tv['실속형'].main).toLocaleString() : ''}</td>
@@ -2557,7 +2563,7 @@
             html += `
                 <tr>
                     <td style="text-align:center;">기본형 / 주</td>
-                    <td rowspan="2">${db.tv['기본형'].desc}</td>
+                    <td rowspan="2" class="col-spec-cell">${db.tv['기본형'].desc}</td>
                     <td class="col-qty-cell">${isGibon && s.tvMainQty > 0 ? s.tvMainQty.toLocaleString() : ''}</td>
                     <td style="text-align:right;">${db.tv['기본형'].main.toLocaleString()}</td>
                     <td style="text-align:right;">${isGibon && s.tvMainQty > 0 ? (s.tvMainQty * db.tv['기본형'].main).toLocaleString() : ''}</td>
@@ -2575,21 +2581,21 @@
                 <tr class="section-top-border">
                     <td rowspan="3" class="group-cell">장비</td>
                     <td style="text-align:center;">WIFI</td>
-                    <td>${wifiDesc}</td>
+                    <td class="col-spec-cell">${wifiDesc}</td>
                     <td class="col-qty-cell">${wifiQtyStr}</td>
                     <td style="text-align:right;">${wifiPrice.toLocaleString()}</td>
                     <td style="text-align:${s.freeWifi ? 'center' : 'right'};">${wifiAmtStr}</td>
                 </tr>
                 <tr>
                     <td style="text-align:center;">구글셋탑</td>
-                    <td>${simPriceDB.equipment['UHD3셋탑'].desc}</td>
+                    <td class="col-spec-cell">${simPriceDB.equipment['UHD3셋탑'].desc}</td>
                     <td class="col-qty-cell">${uhd3QtyStr}</td>
                     <td style="text-align:right;">${uhd3Price.toLocaleString()}</td>
                     <td style="text-align:${s.freeUHD3 ? 'center' : 'right'};">${uhd3AmtStr}</td>
                 </tr>
                 <tr class="section-bottom-border">
                     <td style="text-align:center;">UHD4셋탑</td>
-                    <td>${simPriceDB.equipment['UHD4셋탑'].desc}</td>
+                    <td class="col-spec-cell">${simPriceDB.equipment['UHD4셋탑'].desc}</td>
                     <td class="col-qty-cell col-qty-last">${uhd4QtyStr}</td>
                     <td style="text-align:right;">${uhd4Price.toLocaleString()}</td>
                     <td style="text-align:right;">${uhd4AmtStr}</td>
