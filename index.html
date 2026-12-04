@@ -147,10 +147,8 @@
                 width: 100% !important;
                 max-height: 277mm !important;
                 overflow: hidden !important;
-                page-break-after: avoid !important;
-                break-after: avoid !important;
             }
-            .print-page-break {
+            #print-root .print-page-break {
                 page-break-after: always !important;
                 break-after: page !important;
             }
@@ -449,19 +447,19 @@
             </div>
         </div>
 
-        <!-- 견적서 A4 1장 저장 / 인쇄 버튼 -->
+        <!-- 견적서 + 로드맵 A4 총 3장 저장 / 인쇄 버튼 -->
         <div class="grid grid-cols-2 gap-2 mt-3">
             <button type="button" id="sim-printPdfBtn" onclick="printSimAsPdf()" class="w-full bg-uplus hover:bg-pink-700 text-white py-3 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md tracking-tight flex items-center justify-center gap-1.5 transition-all active:scale-95">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
                 </svg>
-                <span>PDF 저장 / 인쇄 (A4)</span>
+                <span>PDF 저장 / 인쇄 (A4 3장)</span>
             </button>
             <button type="button" id="sim-captureBtn" onclick="captureAndSaveSim(this)" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md tracking-tight flex items-center justify-center gap-1.5 transition-all active:scale-95">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
                 </svg>
-                <span>이미지 저장 (PNG)</span>
+                <span>이미지 저장 (PNG 3장)</span>
             </button>
         </div>
         <p class="text-[9.5px] text-slate-400 text-center mt-1.5">※ 종이 출력 시 <span class="text-uplus font-bold">PDF 저장 / 인쇄</span>를 이용하시면 글자 깨짐 없이 100% 벡터로 선명하게 인쇄됩니다.</p>
@@ -1537,6 +1535,241 @@
         // =========================================================================
         // ★ [8. 100% 벡터 인쇄용 PDF 저장 / 인쇄 함수 (견적서 1장 / 로드맵 2장)] ★
         // =========================================================================
+        // ★ [6. 견적서 + 로드맵 총 3장 이미지 저장 및 로드맵 카드 생성 유틸리티] ★
+        // =========================================================================
+        function buildRoadmapCaptureWrappers(s, page1Num, page2Num, totalPages) {
+            const totalDisplayMonths = s.roadmapMonths;
+            const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
+            const page1Rows = allRows.slice(0, 30);
+            const page2Rows = allRows.slice(30);
+
+            const page1Wrapper = document.createElement('div');
+            page1Wrapper.style.cssText = 'position:fixed; left:-99999px; top:0; width:760px; background:#ffffff; z-index:-1;';
+            const page2Wrapper = document.createElement('div');
+            page2Wrapper.style.cssText = 'position:fixed; left:-99999px; top:0; width:760px; background:#ffffff; z-index:-1;';
+
+            // 로드맵 1페이지 (브랜드 헤더 + 요약 + 기준 바 + 1~30개월)
+            const card1 = document.createElement('div');
+            card1.className = 'bg-white rounded-xl border border-slate-300 overflow-hidden';
+            card1.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
+
+            const body1 = document.createElement('div');
+            body1.className = 'p-3 space-y-2.5';
+            body1.appendChild(document.getElementById('rm-sec-stages').cloneNode(true));
+            body1.appendChild(document.getElementById('rm-sec-criteria').cloneNode(true));
+
+            const tableWrap1 = document.getElementById('rm-sec-table').cloneNode(true);
+            const tbody1 = tableWrap1.querySelector('tbody');
+            tbody1.innerHTML = '';
+            page1Rows.forEach(r => tbody1.appendChild(r.cloneNode(true)));
+            body1.appendChild(tableWrap1);
+
+            const footer1 = document.createElement('div');
+            footer1.className = 'text-right text-[10px] font-bold text-slate-500 pt-0.5';
+            footer1.innerText = `LG Uplus 요금 비교 로드맵 (1~30개월)  |  ${page1Num} / ${totalPages} 페이지`;
+            body1.appendChild(footer1);
+
+            card1.appendChild(body1);
+            enhanceForCapture(card1);
+            page1Wrapper.appendChild(card1);
+
+            // 로드맵 2페이지 (연속 헤더 + 31개월~종료 + 전체 누적 요약)
+            const card2 = document.createElement('div');
+            card2.className = 'bg-white rounded-xl border border-slate-300 overflow-hidden';
+
+            const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+            const miniHeader = document.createElement('div');
+            miniHeader.className = 'bg-uplus px-4 py-2.5 text-white flex justify-between items-center';
+            miniHeader.innerHTML = `
+                <div>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-pink-200 block">LG Uplus Business Roadmap (계속)</span>
+                    <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (31~${totalDisplayMonths}개월 및 누적 요약)</span>
+                </div>
+                <span class="bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
+            `;
+            card2.appendChild(miniHeader);
+
+            const body2 = document.createElement('div');
+            body2.className = 'p-3 space-y-2.5';
+
+            const tableWrap2 = document.getElementById('rm-sec-table').cloneNode(true);
+            const tbody2 = tableWrap2.querySelector('tbody');
+            tbody2.innerHTML = '';
+            page2Rows.forEach(r => tbody2.appendChild(r.cloneNode(true)));
+            body2.appendChild(tableWrap2);
+
+            body2.appendChild(document.getElementById('rm-sec-total').cloneNode(true));
+            body2.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
+
+            const footer2 = document.createElement('div');
+            footer2.className = 'text-right text-[10px] font-bold text-slate-500 pt-0.5';
+            footer2.innerText = `LG Uplus 요금 비교 로드맵 (31~${totalDisplayMonths}개월)  |  ${page2Num} / ${totalPages} 페이지`;
+            body2.appendChild(footer2);
+
+            card2.appendChild(body2);
+            enhanceForCapture(card2);
+            page2Wrapper.appendChild(card2);
+
+            document.body.appendChild(page1Wrapper);
+            document.body.appendChild(page2Wrapper);
+
+            return { page1Wrapper, page2Wrapper, card1, card2 };
+        }
+
+        async function captureAndSaveSim(btn) {
+            const sourceEl = document.getElementById('sim-capture-area');
+            if (!sourceEl) return;
+
+            // 팝업을 열지 않고 바로 저장해도 최신 로드맵이 반영되도록 사전 갱신
+            updateSimTable();
+            renderRoadmapModal();
+            if (!latestSimState) return;
+            const s = latestSimState;
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '3장 생성 중... ⏳';
+            btn.style.pointerEvents = 'none';
+            btn.style.opacity = '0.8';
+
+            const host = document.createElement('div');
+            host.style.cssText = 'position:fixed; left:-99999px; top:0; width:640px; background:#ffffff; z-index:-1;';
+            document.body.appendChild(host);
+
+            let roadmapWrappers = null;
+
+            try {
+                // 1페이지: 견적서
+                const clone = sourceEl.cloneNode(true);
+                clone.style.width = '640px';
+                clone.style.maxWidth = 'none';
+
+                // 옵션 패널 및 로드맵 버튼 제거
+                clone.querySelector('#sim-options-panel')?.remove();
+                clone.querySelector('#sim-openRoadmapBtn')?.remove();
+
+                // 입력 요소 -> 정적 텍스트 변환
+                const dateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+                const clonedDateInput = clone.querySelector('#sim-docDate');
+                if (clonedDateInput) {
+                    const span = document.createElement('span');
+                    span.className = 'text-xs font-bold text-white inline-block';
+                    span.innerText = dateVal;
+                    clonedDateInput.replaceWith(span);
+                }
+
+                const compCarrier = document.getElementById('sim-compCarrier')?.value || 'KT';
+                const clonedCarrier = clone.querySelector('#sim-compCarrier');
+                if (clonedCarrier) {
+                    const span = document.createElement('span');
+                    span.className = 'bg-slate-100 border border-slate-300 rounded px-2 py-0.5 text-xs font-bold text-slate-700 inline-block';
+                    span.innerText = `${compCarrier} 기존`;
+                    clonedCarrier.replaceWith(span);
+                }
+
+                const compPriceVal = document.getElementById('sim-compPrice')?.value || '0';
+                const clonedCompPrice = clone.querySelector('#sim-compPrice');
+                if (clonedCompPrice) {
+                    const span = document.createElement('span');
+                    span.className = 'font-black text-sm text-slate-900 inline-block border-b-2 border-uplus/70 pb-0.5 px-1';
+                    span.innerText = compPriceVal;
+                    clonedCompPrice.replaceWith(span);
+                }
+
+                enhanceForCapture(clone);
+                host.appendChild(clone);
+
+                // 2~3페이지: 상세 로드맵 2장
+                roadmapWrappers = buildRoadmapCaptureWrappers(s, 2, 3, 3);
+
+                let profile = getOptimalA4Profile();
+                let a4CanvasSim, a4CanvasRm1, a4CanvasRm2;
+                try {
+                    a4CanvasSim = await renderElementToA4Canvas(clone, profile);
+                    a4CanvasRm1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
+                    a4CanvasRm2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                } catch (e) {
+                    profile = { dpi: 300, width: 2480, height: 3508 };
+                    a4CanvasSim = await renderElementToA4Canvas(clone, profile);
+                    a4CanvasRm1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
+                    a4CanvasRm2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                }
+
+                const blobSim = await canvasToHighResPngBlob(a4CanvasSim, profile.dpi);
+                const blobRm1 = await canvasToHighResPngBlob(a4CanvasRm1, profile.dpi);
+                const blobRm2 = await canvasToHighResPngBlob(a4CanvasRm2, profile.dpi);
+
+                const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
+                await downloadOrShareBlobs([
+                    { blob: blobSim, fileName: `LGUplus_멀티라인_견적서_A4_${dateStr}_1페이지.png` },
+                    { blob: blobRm1, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_2페이지.png` },
+                    { blob: blobRm2, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_3페이지.png` }
+                ]);
+                showToast(`견적서 + 로드맵 총 3장(${profile.dpi} DPI) 이미지가 저장되었습니다.`);
+            } catch (err) {
+                console.error('견적서 및 로드맵 캡처 오류:', err);
+                showToast('이미지 생성 중 오류가 발생했습니다. PDF 저장을 이용해 주세요.');
+            } finally {
+                host.remove();
+                if (roadmapWrappers) {
+                    roadmapWrappers.page1Wrapper.remove();
+                    roadmapWrappers.page2Wrapper.remove();
+                }
+                btn.innerHTML = originalHTML;
+                btn.style.pointerEvents = 'auto';
+                btn.style.opacity = '1';
+            }
+        }
+
+        // =========================================================================
+        // ★ [7. 월별 상세 로드맵 A4 2장 분할 이미지 저장 함수] ★
+        // =========================================================================
+        async function captureAndSaveRoadmap(btn) {
+            if (!latestSimState) return;
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '2장 생성 중... ⏳';
+            btn.style.pointerEvents = 'none';
+            btn.style.opacity = '0.8';
+
+            const s = latestSimState;
+            const roadmapWrappers = buildRoadmapCaptureWrappers(s, 1, 2, 2);
+
+            try {
+                let profile = getOptimalA4Profile();
+                let canvas1, canvas2;
+                try {
+                    canvas1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
+                    canvas2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                } catch (e) {
+                    profile = { dpi: 300, width: 2480, height: 3508 };
+                    canvas1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
+                    canvas2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                }
+
+                const blob1 = await canvasToHighResPngBlob(canvas1, profile.dpi);
+                const blob2 = await canvasToHighResPngBlob(canvas2, profile.dpi);
+
+                const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
+                await downloadOrShareBlobs([
+                    { blob: blob1, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_1페이지.png` },
+                    { blob: blob2, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_2페이지.png` }
+                ]);
+                showToast(`로드맵 A4 2장(${profile.dpi} DPI) 이미지가 저장되었습니다.`);
+            } catch (err) {
+                console.error('로드맵 캡처 오류:', err);
+                showToast('로드맵 이미지 생성 중 오류가 발생했습니다. PDF 저장을 이용해 주세요.');
+            } finally {
+                roadmapWrappers.page1Wrapper.remove();
+                roadmapWrappers.page2Wrapper.remove();
+                btn.innerHTML = originalHTML;
+                btn.style.pointerEvents = 'auto';
+                btn.style.opacity = '1';
+            }
+        }
+
+        // =========================================================================
+        // ★ [8. 100% 벡터 인쇄용 PDF 저장 / 인쇄 함수 (견적서+로드맵 3장 / 로드맵 2장)] ★
+        // =========================================================================
         async function executeVectorPrint(pdfTitle) {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
@@ -1557,11 +1790,107 @@
             window.print();
         }
 
-        // 견적서 A4 1장 벡터 PDF 저장 / 인쇄
+        function appendRoadmapPrintPages(printRoot, s, page1Num, page2Num, totalPages) {
+            const totalDisplayMonths = s.roadmapMonths || (s.contract === '3' ? 40 : s.contractMonths);
+            const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
+            const page1Rows = allRows.slice(0, 30);
+            const page2Rows = allRows.slice(30);
+
+            // 로드맵 1페이지 (브랜드 헤더 + 3단 요약 + 기준 바 + 1~30개월)
+            const page1 = document.createElement('div');
+            page1.className = 'print-a4-page print-page-break';
+
+            const card1 = document.createElement('div');
+            card1.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
+            card1.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
+
+            const body1 = document.createElement('div');
+            body1.style.padding = '10px 12px';
+
+            const stagesClone = document.getElementById('rm-sec-stages').cloneNode(true);
+            stagesClone.style.display = 'grid';
+            stagesClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+            stagesClone.style.marginBottom = '8px';
+            body1.appendChild(stagesClone);
+
+            const criteriaClone = document.getElementById('rm-sec-criteria').cloneNode(true);
+            criteriaClone.style.display = 'grid';
+            criteriaClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+            criteriaClone.style.marginBottom = '8px';
+            body1.appendChild(criteriaClone);
+
+            const tableWrap1 = document.getElementById('rm-sec-table').cloneNode(true);
+            tableWrap1.style.marginBottom = '6px';
+            tableWrap1.querySelector('table').classList.add('print-roadmap-table');
+            const tbody1 = tableWrap1.querySelector('tbody');
+            tbody1.innerHTML = '';
+            page1Rows.forEach(r => tbody1.appendChild(r.cloneNode(true)));
+            body1.appendChild(tableWrap1);
+
+            const footer1 = document.createElement('div');
+            footer1.className = 'text-right text-[9.5px] font-bold text-slate-500 pt-0.5';
+            footer1.innerText = `LG Uplus 요금 비교 로드맵 (1~30개월)  |  ${page1Num} / ${totalPages} 페이지`;
+            body1.appendChild(footer1);
+
+            card1.appendChild(body1);
+            page1.appendChild(card1);
+            printRoot.appendChild(page1);
+
+            // 로드맵 2페이지 (연속 헤더 + 31개월~종료 + 전체 누적 요약 + 안내 문구)
+            const page2 = document.createElement('div');
+            page2.className = 'print-a4-page';
+
+            const card2 = document.createElement('div');
+            card2.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
+
+            const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+            const miniHeader = document.createElement('div');
+            miniHeader.className = 'bg-uplus px-4 py-2.5 text-white flex justify-between items-center';
+            miniHeader.innerHTML = `
+                <div>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-pink-200 block">LG Uplus Business Roadmap (계속)</span>
+                    <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (31~${totalDisplayMonths}개월 및 누적 요약)</span>
+                </div>
+                <span class="bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
+            `;
+            card2.appendChild(miniHeader);
+
+            const body2 = document.createElement('div');
+            body2.style.padding = '10px 12px';
+
+            const tableWrap2 = document.getElementById('rm-sec-table').cloneNode(true);
+            tableWrap2.style.marginBottom = '8px';
+            tableWrap2.querySelector('table').classList.add('print-roadmap-table');
+            const tbody2 = tableWrap2.querySelector('tbody');
+            tbody2.innerHTML = '';
+            page2Rows.forEach(r => tbody2.appendChild(r.cloneNode(true)));
+            body2.appendChild(tableWrap2);
+
+            const totalClone = document.getElementById('rm-sec-total').cloneNode(true);
+            totalClone.style.marginBottom = '6px';
+            body2.appendChild(totalClone);
+            body2.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
+
+            const footer2 = document.createElement('div');
+            footer2.className = 'text-right text-[9.5px] font-bold text-slate-500 pt-1';
+            footer2.innerText = `LG Uplus 요금 비교 로드맵 (31~${totalDisplayMonths}개월)  |  ${page2Num} / ${totalPages} 페이지`;
+            body2.appendChild(footer2);
+
+            card2.appendChild(body2);
+            page2.appendChild(card2);
+            printRoot.appendChild(page2);
+        }
+
+        // 견적서 1장 + 로드맵 2장 = 총 A4 3장 벡터 PDF 저장 / 인쇄
         async function printSimAsPdf() {
             const sourceEl = document.getElementById('sim-capture-area');
             const printRoot = document.getElementById('print-root');
             if (!sourceEl || !printRoot) return;
+
+            // 팝업을 열지 않고 바로 인쇄해도 최신 로드맵이 반영되도록 사전 갱신
+            updateSimTable();
+            renderRoadmapModal();
+            if (!latestSimState) return;
 
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
@@ -1569,8 +1898,9 @@
 
             printRoot.innerHTML = '';
 
+            // 1페이지: 견적서 (A4 1장 맞춤 + 다음 페이지 분할)
             const page = document.createElement('div');
-            page.className = 'print-a4-page print-sim-page print-sim-compact';
+            page.className = 'print-a4-page print-sim-page print-sim-compact print-page-break';
 
             const clone = sourceEl.cloneNode(true);
             clone.removeAttribute('id');
@@ -1636,9 +1966,12 @@
             printRoot.appendChild(page);
             measureHost.remove();
 
+            // 2~3페이지: 상세 로드맵 2장 추가
+            appendRoadmapPrintPages(printRoot, latestSimState, 2, 3, 3);
+
             const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
-            showToast('인쇄 창에서 대상 프린터를 [PDF로 저장]으로 선택하세요.');
-            await executeVectorPrint(`LGUplus_멀티라인_견적서_A4_${dateStr}`);
+            showToast('인쇄 창에서 대상 프린터를 [PDF로 저장]으로 선택하세요. (총 3장)');
+            await executeVectorPrint(`LGUplus_멀티라인_견적서_로드맵포함_A4_${dateStr}`);
         }
 
         // 월별 상세 로드맵 A4 2장 벡터 PDF 저장 / 인쇄
@@ -1647,100 +1980,11 @@
             if (!printRoot || !latestSimState) return;
 
             printRoot.innerHTML = '';
-
-            const s = latestSimState;
-            const totalDisplayMonths = s.roadmapMonths || (s.contract === '3' ? 40 : s.contractMonths);
-            const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
-            const page1Rows = allRows.slice(0, 30);
-            const page2Rows = allRows.slice(30);
-
-            // ===== 1페이지 (브랜드 헤더 + 3단 요약 + 기준 바 + 1~30개월) =====
-            const page1 = document.createElement('div');
-            page1.className = 'print-a4-page print-page-break';
-
-            const card1 = document.createElement('div');
-            card1.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
-            card1.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
-
-            const body1 = document.createElement('div');
-            body1.style.padding = '10px 12px';
-
-            const stagesClone = document.getElementById('rm-sec-stages').cloneNode(true);
-            stagesClone.style.display = 'grid';
-            stagesClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
-            stagesClone.style.marginBottom = '8px';
-            body1.appendChild(stagesClone);
-
-            const criteriaClone = document.getElementById('rm-sec-criteria').cloneNode(true);
-            criteriaClone.style.display = 'grid';
-            criteriaClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
-            criteriaClone.style.marginBottom = '8px';
-            body1.appendChild(criteriaClone);
-
-            const tableWrap1 = document.getElementById('rm-sec-table').cloneNode(true);
-            tableWrap1.style.marginBottom = '6px';
-            tableWrap1.querySelector('table').classList.add('print-roadmap-table');
-            const tbody1 = tableWrap1.querySelector('tbody');
-            tbody1.innerHTML = '';
-            page1Rows.forEach(r => tbody1.appendChild(r.cloneNode(true)));
-            body1.appendChild(tableWrap1);
-
-            const footer1 = document.createElement('div');
-            footer1.className = 'text-right text-[9.5px] font-bold text-slate-500 pt-0.5';
-            footer1.innerText = 'LG Uplus 요금 비교 로드맵 (1~30개월)  |  1 / 2 페이지';
-            body1.appendChild(footer1);
-
-            card1.appendChild(body1);
-            page1.appendChild(card1);
-            printRoot.appendChild(page1);
-
-            // ===== 2페이지 (연속 헤더 + 31개월~종료 + 전체 누적 요약 + 안내 문구) =====
-            const page2 = document.createElement('div');
-            page2.className = 'print-a4-page';
-
-            const card2 = document.createElement('div');
-            card2.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
-
-            const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
-            const miniHeader = document.createElement('div');
-            miniHeader.className = 'bg-uplus px-4 py-2.5 text-white flex justify-between items-center';
-            miniHeader.innerHTML = `
-                <div>
-                    <span class="text-[9px] font-bold uppercase tracking-widest text-pink-200 block">LG Uplus Business Roadmap (계속)</span>
-                    <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (31~${totalDisplayMonths}개월 및 누적 요약)</span>
-                </div>
-                <span class="bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
-            `;
-            card2.appendChild(miniHeader);
-
-            const body2 = document.createElement('div');
-            body2.style.padding = '10px 12px';
-
-            const tableWrap2 = document.getElementById('rm-sec-table').cloneNode(true);
-            tableWrap2.style.marginBottom = '8px';
-            tableWrap2.querySelector('table').classList.add('print-roadmap-table');
-            const tbody2 = tableWrap2.querySelector('tbody');
-            tbody2.innerHTML = '';
-            page2Rows.forEach(r => tbody2.appendChild(r.cloneNode(true)));
-            body2.appendChild(tableWrap2);
-
-            const totalClone = document.getElementById('rm-sec-total').cloneNode(true);
-            totalClone.style.marginBottom = '6px';
-            body2.appendChild(totalClone);
-            body2.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
-
-            const footer2 = document.createElement('div');
-            footer2.className = 'text-right text-[9.5px] font-bold text-slate-500 pt-1';
-            footer2.innerText = `LG Uplus 요금 비교 로드맵 (31~${totalDisplayMonths}개월)  |  2 / 2 페이지`;
-            body2.appendChild(footer2);
-
-            card2.appendChild(body2);
-            page2.appendChild(card2);
-            printRoot.appendChild(page2);
+            appendRoadmapPrintPages(printRoot, latestSimState, 1, 2, 2);
 
             const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
             showToast('인쇄 창에서 대상 프린터를 [PDF로 저장]으로 선택하세요.');
-            await executeVectorPrint(`LGUplus_${s.contract}년약정_상세로드맵_A4_${dateStr}`);
+            await executeVectorPrint(`LGUplus_${latestSimState.contract}년약정_상세로드맵_A4_${dateStr}`);
         }
     </script>
 </body>
