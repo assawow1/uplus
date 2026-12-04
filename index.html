@@ -6,7 +6,7 @@
     <title>LGU+ 다회선 맞춤 견적 시뮬레이터</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 견적서 캡처를 위한 html2canvas 라이브러리 -->
+    <!-- 견적서 및 로드맵 고화질 캡처를 위한 html2canvas 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script>
         tailwind.config = {
@@ -23,113 +23,132 @@
     </script>
     <!-- Google Fonts (Noto Sans KR) -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    
+
     <style>
-        html { max-width: 100vw; overflow-x: hidden; }
-        body { font-family: 'Noto Sans KR', sans-serif; background-color: #F8F9FA; max-width: 100vw; overflow-x: hidden; }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #F8F9FA;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
         .text-uplus { color: #E6007E; }
         .bg-uplus { background-color: #E6007E; }
         .border-uplus { border-color: #E6007E; }
-        
-        /* 숫자 증감 화살표 강제 표시 */
-        input[type="number"].show-spinner::-webkit-inner-spin-button, 
-        input[type="number"].show-spinner::-webkit-outer-spin-button { 
-            -webkit-appearance: inner-spin-button !important; 
-            opacity: 1 !important;
-            display: block !important;
+
+        /* 숫자 입력창 스핀 버튼 정리 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         .sim-select {
             appearance: none;
             background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-            background-position: right 0.5rem center;
+            background-position: right 0.45rem center;
             background-repeat: no-repeat;
-            background-size: 1.2em 1.2em;
-            padding-right: 1.8rem;
+            background-size: 1.15em 1.15em;
+            padding-right: 1.65rem;
         }
 
-        .free-row { color: #E6007E; font-weight: bold; }
-        .mobile-container { max-width: 440px; margin: 0 auto; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .free-row { color: #E6007E; font-weight: 800; }
+
+        /* 모달 스크롤바 스타일 */
+        .roadmap-scroll::-webkit-scrollbar { width: 5px; }
+        .roadmap-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .roadmap-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+        /* 토스트 알림 애니메이션 */
+        @keyframes toastFadeIn {
+            from { opacity: 0; transform: translate(-50%, 10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-enter { animation: toastFadeIn 0.25s ease-out forwards; }
     </style>
 </head>
-<body class="text-gray-800 antialiased selection:bg-uplusPink selection:text-white p-1.5 sm:p-3 md:p-6">
+<body class="text-gray-800 antialiased selection:bg-uplusPink selection:text-white px-2 py-2.5 sm:p-4 md:p-6">
 
-    <div class="bg-white rounded-xl sm:rounded-2xl max-w-[440px] w-full mx-auto p-2 sm:p-4 md:p-6 shadow-xl border border-slate-100">
-        <div class="text-center mb-2.5 sm:mb-3">
-            <h3 class="text-base md:text-lg font-black text-gray-900">다회선 맞춤 견적 시뮬레이터</h3>
+    <!-- ========================================================================= -->
+    <!-- ★ [1. 메인 다회선 맞춤 견적 시뮬레이터 화면 영역] ★ -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-2xl w-full max-w-[460px] mx-auto p-2.5 sm:p-4 md:p-5 shadow-xl border border-slate-100">
+        <div class="text-center mb-2.5">
+            <h3 class="text-sm sm:text-base md:text-lg font-black text-gray-900 tracking-tight">다회선 맞춤 견적 시뮬레이터</h3>
         </div>
 
-        <div id="sim-capture-area" class="w-full mx-auto bg-white overflow-hidden border border-slate-200 rounded-lg">
+        <!-- 이미지 저장 대상 영역 -->
+        <div id="sim-capture-area" class="w-full mx-auto bg-white overflow-hidden border border-slate-200 rounded-xl">
             <!-- 헤더 -->
-            <div class="bg-uplus p-2.5 sm:p-3 text-white flex justify-between items-center">
+            <div class="bg-uplus px-3 py-2.5 sm:p-3 text-white flex justify-between items-center gap-2">
                 <div>
-                    <h1 class="text-sm md:text-base font-black uppercase">LG Uplus</h1>
-                    <p class="text-[9px] md:text-[10px] text-pink-100 uppercase mt-0.5">Business Estimate</p>
+                    <h1 class="text-sm sm:text-base font-black uppercase leading-tight">LG Uplus</h1>
+                    <p class="text-[8.5px] sm:text-[10px] text-pink-100 uppercase tracking-wider mt-0.5 leading-none">Business Estimate</p>
                 </div>
-                <div class="flex items-center gap-1 bg-black/15 px-2 py-1 rounded-md">
-                    <span class="text-[9px] md:text-[10px] text-pink-100">발행일:</span>
-                    <input type="date" id="sim-docDate" class="bg-transparent border-none text-white text-[10px] md:text-xs font-bold p-0 w-[80px] sim-input outline-none">
+                <div class="flex items-center gap-1 bg-black/15 px-2 py-1 rounded-md shrink-0">
+                    <span class="text-[9px] sm:text-[10px] text-pink-100">발행일:</span>
+                    <input type="date" id="sim-docDate" class="bg-transparent border-none text-white text-[10px] sm:text-xs font-bold p-0 w-[86px] sm:w-[96px] outline-none">
                 </div>
             </div>
 
-            <div class="p-2 sm:p-3 bg-white">
-                <!-- 견적 옵션 설정 -->
-                <div class="mb-3 p-2.5 sm:p-3 bg-slate-50 rounded-lg border border-slate-100 grid grid-cols-2 gap-2" data-html2canvas-ignore="false">
-                    <div class="col-span-2 border-b border-slate-200 pb-1 mb-1">
-                        <h2 class="text-xs md:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <div class="p-2.5 sm:p-3 bg-white">
+                <!-- 견적 옵션 설정 (이미지 저장 시 자동 제외) -->
+                <div id="sim-options-panel" class="mb-3 p-2.5 sm:p-3 bg-slate-50 rounded-lg border border-slate-200/80 grid grid-cols-2 gap-2">
+                    <div class="col-span-2 border-b border-slate-200 pb-1 mb-0.5">
+                        <h2 class="text-[11px] sm:text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <span class="w-1 h-3 bg-uplus rounded-full"></span>견적 옵션 설정
                         </h2>
                     </div>
                     <div>
-                        <label class="block text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-1">약정 기간</label>
-                        <select id="sim-contract" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs sim-select bg-white">
+                        <label class="block text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase mb-1">약정 기간</label>
+                        <select id="sim-contract" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[11px] sm:text-xs font-bold sim-select bg-white outline-none focus:border-uplus">
                             <option value="3">3년 약정</option>
                             <option value="5" selected>5년 약정</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-1">인터넷 종류</label>
-                        <select id="sim-internet" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs sim-select bg-white">
+                        <label class="block text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase mb-1">인터넷 종류</label>
+                        <select id="sim-internet" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[11px] sm:text-xs font-bold sim-select bg-white outline-none focus:border-uplus">
                             <option value="기가Slim" selected>기가Slim (500M)</option>
                             <option value="광랜">광랜 (100M)</option>
                             <option value="기가1G">기가 1G</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-1">TV 상품</label>
-                        <select id="sim-tv" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs sim-select bg-white">
+                        <label class="block text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase mb-1">TV 상품</label>
+                        <select id="sim-tv" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[11px] sm:text-xs font-bold sim-select bg-white outline-none focus:border-uplus">
                             <option value="기본형">기본형 (223개)</option>
                             <option value="실속형" selected>실속형 (217개)</option>
                         </select>
                     </div>
                     <div class="relative">
-                        <label class="flex justify-between items-center text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-1">
+                        <label class="flex justify-between items-center text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase mb-1">
                             <span>총 회선수 (TV)</span>
-                            <button type="button" onclick="toggleTvTotalMode()" id="tv-mode-btn" class="text-[6px] md:text-[8px] bg-slate-200 hover:bg-slate-300 text-slate-600 px-1.5 py-[2px] rounded border border-slate-300 tracking-tight leading-none shadow-sm transition-colors active:scale-95">직접입력</button>
+                            <button type="button" onclick="toggleTvTotalMode()" id="tv-mode-btn" class="text-[8px] bg-slate-200 hover:bg-slate-300 text-slate-600 px-1.5 py-[2px] rounded border border-slate-300 leading-none transition-colors active:scale-95">직접입력</button>
                         </label>
-                        <select id="sim-tvTotal-select" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs font-bold text-uplus sim-select bg-white block"></select>
-                        <input type="number" id="sim-tvTotal" value="75" class="hidden w-full border border-slate-200 rounded-md px-2 py-1.5 text-[10px] md:text-xs font-bold text-uplus sim-input bg-white">
+                        <select id="sim-tvTotal-select" class="w-full border border-slate-200 rounded-md px-2 py-1.5 text-[11px] sm:text-xs font-bold text-uplus sim-select bg-white block outline-none focus:border-uplus"></select>
+                        <input type="number" id="sim-tvTotal" value="15" min="1" max="999" class="hidden w-full border border-slate-200 rounded-md px-2 py-1.5 text-[11px] sm:text-xs font-bold text-uplus bg-white outline-none focus:border-uplus">
                     </div>
-                    <div class="col-span-2 grid grid-cols-2 gap-2 border-t border-slate-200 pt-2 mt-1">
-                        <div class="flex items-center gap-1.5">
-                            <input type="checkbox" id="sim-freeWifi" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus" checked>
-                            <label for="sim-freeWifi" class="text-[10px] md:text-xs text-slate-700 font-bold">WIFI 무료</label>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <input type="checkbox" id="sim-freeUHD3" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus">
-                            <label for="sim-freeUHD3" class="text-[10px] md:text-xs text-slate-700 font-bold">UHD3무료</label>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <input type="checkbox" id="sim-UHD4" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus" checked>
-                            <label for="sim-UHD4" class="text-[10px] md:text-xs text-slate-700 font-bold">UHD4</label>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <input type="checkbox" id="sim-extraVoucher" class="w-3 h-3 md:w-3.5 md:h-3.5 accent-uplus">
-                            <label for="sim-extraVoucher" class="text-[10px] md:text-xs text-slate-700 font-bold">추가지원금</label>
-                        </div>
-                        <div class="col-span-2 flex items-center mt-1">
-                            <label class="text-[9px] md:text-[10px] font-bold text-slate-400 mr-1.5">상품권 기준:</label>
-                            <select id="sim-facility" class="border border-slate-200 rounded-md px-2 py-1 text-[9px] md:text-[10px] sim-select bg-white">
+
+                    <div class="col-span-2 grid grid-cols-2 gap-x-2 gap-y-2 border-t border-slate-200 pt-2 mt-0.5">
+                        <label for="sim-freeWifi" class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="sim-freeWifi" class="w-3.5 h-3.5 accent-uplus" checked>
+                            <span class="text-[10px] sm:text-xs text-slate-700 font-bold">WIFI 무료</span>
+                        </label>
+                        <label for="sim-freeUHD3" class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="sim-freeUHD3" class="w-3.5 h-3.5 accent-uplus">
+                            <span class="text-[10px] sm:text-xs text-slate-700 font-bold">UHD3무료</span>
+                        </label>
+                        <label for="sim-UHD4" class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="sim-UHD4" class="w-3.5 h-3.5 accent-uplus" checked>
+                            <span class="text-[10px] sm:text-xs text-slate-700 font-bold">UHD4</span>
+                        </label>
+                        <label for="sim-extraSupport" class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="sim-extraSupport" class="w-3.5 h-3.5 accent-uplus">
+                            <span class="text-[10px] sm:text-xs text-uplus font-bold">추가지원금 <span class="text-[9px] text-slate-500 font-medium">(+3만/회선)</span></span>
+                        </label>
+                        <div class="col-span-2 flex items-center mt-0.5 pt-1.5 border-t border-slate-200/70">
+                            <label for="sim-facility" class="text-[9.5px] sm:text-[10px] font-bold text-slate-400 mr-2">상품권 기준:</label>
+                            <select id="sim-facility" class="border border-slate-200 rounded-md px-2 py-1 text-[10px] font-bold sim-select bg-white outline-none focus:border-uplus">
                                 <option value="모텔">모텔</option>
                                 <option value="원룸">원룸</option>
                             </select>
@@ -138,174 +157,184 @@
                 </div>
 
                 <!-- 요금 상세 내역 -->
-                <div class="mb-1 flex justify-between items-end px-1">
-                    <h3 class="text-xs md:text-sm font-bold text-slate-800 tracking-tight">
-                        ■ 요금 상세 내역 <span class="text-[9px] md:text-[10px] font-normal text-slate-500 ml-1">총 <span id="sim-displayTotalLines" class="font-bold text-uplus">75</span>회선</span>
+                <div class="mb-1 flex justify-between items-end px-0.5">
+                    <h3 class="text-[11px] sm:text-xs md:text-sm font-bold text-slate-800 tracking-tight">
+                        ■ 요금 상세 내역 <span class="text-[9px] sm:text-[10px] font-normal text-slate-500 ml-1">총 <span id="sim-displayTotalLines" class="font-bold text-uplus">15</span>회선</span>
                     </h3>
-                    <span class="text-[8px] md:text-[9px] text-slate-400">단위: 원(VAT별도)</span>
+                    <span class="text-[8px] sm:text-[9px] text-slate-400">단위: 원(VAT포함)</span>
                 </div>
 
-                <div class="border-y border-slate-300 mb-3 w-full">
+                <div class="border-y border-slate-300 mb-3 w-full overflow-hidden">
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-slate-50 border-b border-slate-300">
                             <tr>
-                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[9px] md:text-[10px] text-slate-600">구분</th>
-                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[9px] md:text-[10px] text-slate-600">상품명/규격</th>
-                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[9px] md:text-[10px] text-slate-600">수량</th>
-                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[9px] md:text-[10px] text-slate-600">단가</th>
-                                <th class="px-1 py-1.5 font-bold text-center text-[9px] md:text-[10px] text-slate-600">최종금액</th>
+                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[8.5px] sm:text-[10px] text-slate-600">구분</th>
+                                <th class="px-1.5 py-1.5 font-bold text-center border-r border-slate-200 text-[8.5px] sm:text-[10px] text-slate-600">상품명/규격</th>
+                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[8.5px] sm:text-[10px] text-slate-600">수량</th>
+                                <th class="px-1 py-1.5 font-bold text-center border-r border-slate-200 text-[8.5px] sm:text-[10px] text-slate-600">단가</th>
+                                <th class="px-1.5 py-1.5 font-bold text-center text-[8.5px] sm:text-[10px] text-slate-600">최종금액</th>
                             </tr>
                         </thead>
                         <tbody id="sim-priceTable" class="divide-y divide-slate-200"></tbody>
                     </table>
                 </div>
 
-                <!-- 하단 사은품 및 합계 영역 -->
-                <div class="flex flex-col gap-2">
+                <!-- 사은품 및 합계 영역 -->
+                <div class="flex flex-col gap-2.5">
                     <div>
-                        <h3 class="text-xs md:text-sm font-bold text-slate-900 mb-1 px-1">■ 사은품 및 특이사항</h3>
+                        <h3 class="text-[11px] sm:text-xs md:text-sm font-bold text-slate-900 mb-1 px-0.5">■ 사은품 및 특이사항</h3>
                         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                            <p id="sim-contractBasis" class="text-[10px] md:text-xs font-bold text-slate-800 border-b border-slate-300 pb-1 mb-1.5">5년 약정 기준</p>
-                            <ul class="text-[9px] md:text-[10px] text-slate-700 space-y-1 mb-1.5">
+                            <p id="sim-contractBasis" class="text-[10px] sm:text-xs font-bold text-slate-800 border-b border-slate-300 pb-1 mb-1.5">5년 약정 기준</p>
+                            <ul class="text-[9px] sm:text-[10px] text-slate-700 space-y-1 mb-1.5">
                                 <li class="flex items-start gap-1">
                                     <span class="text-uplus font-bold">•</span>
                                     <span>광케이블 단독 선로 설치비 무상</span>
                                 </li>
+                                <li id="sim-extraSupportNote" class="hidden flex items-start gap-1 text-uplus font-bold">
+                                    <span>•</span>
+                                    <span>추가지원금 프로모션 적용 (회선당 +30,000원)</span>
+                                </li>
                             </ul>
                             <div class="pt-1.5 border-t border-slate-200 flex flex-col">
-                                <span class="text-[10px] md:text-xs font-bold text-slate-800">LG U+ 특전 지원금</span>
+                                <span class="text-[10px] sm:text-xs font-bold text-slate-800">LG U+ 특전 지원금</span>
                                 <div class="flex items-baseline justify-between mt-1">
                                     <div class="flex items-baseline gap-1">
-                                        <span id="sim-voucherTotal" class="text-base md:text-xl font-black text-red-600">0</span>
-                                        <span class="text-[10px] md:text-[11px] font-bold text-red-600">원</span>
+                                        <span id="sim-voucherTotal" class="text-lg sm:text-xl font-black text-red-600 tracking-tight">0</span>
+                                        <span class="text-[10px] sm:text-[11px] font-bold text-red-600">원</span>
                                     </div>
-                                    <span class="text-[8px] md:text-[9px] text-slate-400">지급(상품권)</span>
+                                    <span class="text-[8.5px] sm:text-[9px] text-slate-400">지급(상품권)</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="bg-slate-800 p-3 rounded-lg text-white">
-                        <h3 class="text-[10px] md:text-xs font-bold text-pink-200 border-b border-white/20 pb-1 mb-1.5">■ 총 합계 요금</h3>
-                        <div class="flex justify-between items-center py-1">
-                            <span class="text-slate-300 text-[9px] md:text-[10px]">월 이용료 (VAT별도)</span>
-                            <span id="sim-subtotal" class="text-[10px] md:text-[11px] font-bold">0</span>
+                        <h3 class="text-[10px] sm:text-xs font-bold text-pink-200 border-b border-white/20 pb-1 mb-1.5">■ 총 합계 요금</h3>
+                        <div class="flex justify-between items-center py-0.5">
+                            <span class="text-slate-300 text-[9.5px] sm:text-[10px]">월 이용료 (VAT별도)</span>
+                            <span id="sim-subtotal" class="text-[10px] sm:text-[11px] font-bold">0</span>
                         </div>
-                        <div class="flex justify-between items-center py-1 border-b border-white/10 mb-1 pb-1.5">
-                            <span class="text-slate-300 text-[9px] md:text-[10px]">부가세 (10%)</span>
-                            <span id="sim-vatTotal" class="text-[10px] md:text-[11px] font-bold">0</span>
+                        <div class="flex justify-between items-center py-0.5 border-b border-white/10 mb-1.5 pb-1.5">
+                            <span class="text-slate-300 text-[9.5px] sm:text-[10px]">부가세 (10%)</span>
+                            <span id="sim-vatTotal" class="text-[10px] sm:text-[11px] font-bold">0</span>
                         </div>
                         <div class="flex justify-between items-end mt-1">
-                            <span class="text-[10px] md:text-xs font-bold text-slate-200">최종 월 납부 총액</span>
+                            <span class="text-[10px] sm:text-xs font-bold text-slate-200">최종 월 납부 총액</span>
                             <div>
-                                <span id="sim-total" class="text-lg md:text-2xl font-black text-white">0</span>
-                                <span class="text-[10px] md:text-[11px] font-bold text-pink-400 ml-1">원</span>
+                                <span id="sim-total" class="text-xl sm:text-2xl font-black text-white tracking-tight">0</span>
+                                <span class="text-[10px] sm:text-[11px] font-bold text-pink-400 ml-0.5">원</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 타사(KT/SK) 요금 비교 및 지원금 펜딩(월할 상계) 보드 -->
-                    <div class="mt-1 pt-2 border-t-2 border-dashed border-slate-200">
-                        <div class="flex justify-between items-center mb-1.5 px-1 gap-1">
-                            <h3 class="text-[11px] sm:text-xs md:text-sm font-black text-slate-900 flex items-center gap-1">
+                    <!-- ========================================================= -->
+                    <!-- ★ 타사(KT/SK) 요금 비교 및 지원금 펜딩(월할 상계) 보드 ★ -->
+                    <!-- ========================================================= -->
+                    <div class="mt-0.5 pt-2.5 border-t-2 border-dashed border-slate-200">
+                        <div class="flex justify-between items-center mb-1.5 px-0.5 gap-1">
+                            <h3 class="text-[11px] sm:text-xs md:text-sm font-black text-slate-900 flex items-center gap-1 tracking-tight">
                                 <span class="text-uplus">■</span> 타사(KT/SK) 요금 GAP 및 지원금 펜딩 분석
                             </h3>
-                            <span id="sim-pendingBadge" class="text-[8px] md:text-[9px] bg-pink-50 text-uplus font-bold px-1.5 py-0.5 rounded border border-pink-200 whitespace-nowrap">재약정 54개월 펜딩</span>
+                            <span id="sim-pendingBadge" class="text-[8px] sm:text-[9px] bg-pink-50 text-uplus font-bold px-1.5 py-0.5 rounded border border-pink-200 whitespace-nowrap">약정 54개월 펜딩</span>
                         </div>
 
-                        <div class="p-2 sm:p-3 bg-gradient-to-br from-slate-50 to-pink-50/40 rounded-lg border border-pink-200/80 shadow-sm">
-                            <!-- 기존 요금 입력 바 -->
-                            <div class="flex items-center justify-between bg-white p-2 rounded-md border border-slate-200 mb-2.5 gap-1">
-                                <div class="flex items-center gap-1 sm:gap-1.5">
-                                    <select id="sim-compCarrier" class="text-[10px] md:text-xs font-bold text-slate-700 bg-slate-100 rounded px-1.5 py-1 outline-none">
-                                        <option value="KT">KT 기존</option>
+                        <div class="bg-uplusLightPink/50 border border-pink-200/80 rounded-xl p-2.5">
+                            <!-- 기존 통신사 및 월 납부액 입력 -->
+                            <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-2 border border-pink-100 mb-2">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <select id="sim-compCarrier" class="bg-slate-100 border border-slate-200 rounded px-1.5 py-1 text-[10px] sm:text-[11px] font-bold text-slate-700 sim-select outline-none">
+                                        <option value="KT" selected>KT 기존</option>
                                         <option value="SK">SK 기존</option>
                                         <option value="타사">타사 기존</option>
                                     </select>
-                                    <span class="text-[10px] md:text-xs font-bold text-slate-600 whitespace-nowrap">월 납부액</span>
+                                    <span class="text-[10px] sm:text-[11px] font-bold text-slate-600">월 납부액</span>
                                 </div>
-                                <div class="flex items-center gap-1">
-                                    <input type="text" id="sim-compPrice" value="400,000" inputmode="numeric" class="w-[82px] sm:w-[100px] md:w-[110px] text-right font-black text-xs md:text-sm text-slate-800 border-b-2 border-uplus focus:outline-none bg-transparent px-1">
-                                    <span class="text-[10px] md:text-xs font-bold text-slate-600">원</span>
+                                <div class="flex items-center gap-1 justify-end flex-1">
+                                    <input type="text" inputmode="numeric" id="sim-compPrice" value="400,000" class="w-full max-w-[115px] text-right font-black text-xs sm:text-sm text-slate-900 border-b-2 border-uplus/60 focus:border-uplus outline-none bg-transparent pb-0.5">
+                                    <span class="text-[10px] sm:text-[11px] font-bold text-slate-500">원</span>
                                 </div>
                             </div>
 
-                            <!-- 3단 비교 카드 보드 -->
-                            <div class="grid grid-cols-3 gap-1.5 text-center mb-2.5">
-                                <div class="bg-white p-2 rounded border border-slate-200 flex flex-col justify-between">
-                                    <span id="sim-compLabel" class="text-[9px] font-bold text-slate-500">KT 기존 요금</span>
+                            <!-- 3단 핵심 비교 카드 -->
+                            <div class="grid grid-cols-3 gap-1.5 mb-2">
+                                <div class="bg-white rounded-lg p-2 border border-slate-200/90 text-center flex flex-col justify-between">
+                                    <div id="sim-compLabel" class="text-[8.5px] sm:text-[9px] font-bold text-slate-500">KT 기존 요금</div>
                                     <div class="my-1">
-                                        <span id="sim-boardCompPrice" class="text-[11px] md:text-xs font-black text-slate-700">400,000</span><span class="text-[8px] text-slate-500">원</span>
+                                        <span id="sim-compDisplay" class="text-[11px] sm:text-xs font-black text-slate-800 tracking-tight">400,000</span><span class="text-[8.5px] font-bold text-slate-600">원</span>
                                     </div>
-                                    <span class="text-[8px] text-slate-400">VAT 포함 기준</span>
+                                    <div class="text-[7.5px] sm:text-[8px] text-slate-400">VAT 포함 기준</div>
                                 </div>
 
-                                <div class="bg-white p-2 rounded border border-slate-200 flex flex-col justify-between">
-                                    <span class="text-[9px] font-bold text-slate-500">U+ 청구 요금</span>
+                                <div class="bg-white rounded-lg p-2 border border-slate-200/90 text-center flex flex-col justify-between">
+                                    <div class="text-[8.5px] sm:text-[9px] font-bold text-slate-500">U+ 청구 요금</div>
                                     <div class="my-1">
-                                        <span id="sim-boardUplusPrice" class="text-[11px] md:text-xs font-black text-slate-800">0</span><span class="text-[8px] text-slate-500">원</span>
+                                        <span id="sim-uplusBilledDisplay" class="text-[11px] sm:text-xs font-black text-slate-800 tracking-tight">0</span><span class="text-[8.5px] font-bold text-slate-600">원</span>
                                     </div>
-                                    <span id="sim-boardRawGap" class="text-[8px] font-bold text-amber-600">단순차 +0원</span>
+                                    <div id="sim-simpleGapText" class="text-[7.5px] sm:text-[8px] font-bold text-amber-600">단순차 +0원</div>
                                 </div>
 
-                                <div class="bg-uplus p-2 rounded text-white shadow-sm flex flex-col justify-between">
-                                    <span class="text-[9px] font-bold text-pink-100">U+ 실질 체감액</span>
+                                <div class="bg-uplus rounded-lg p-2 text-white text-center flex flex-col justify-between shadow-sm">
+                                    <div class="text-[8.5px] sm:text-[9px] font-bold text-pink-100">U+ 실질 체감액</div>
                                     <div class="my-1">
-                                        <span id="sim-boardEffectivePrice" class="text-[11px] md:text-xs font-black text-white">0</span><span class="text-[8px] text-pink-200">원</span>
+                                        <span id="sim-effectiveDisplay" class="text-[11px] sm:text-xs font-black text-white tracking-tight">0</span><span class="text-[8.5px] font-bold text-pink-100">원</span>
                                     </div>
-                                    <span id="sim-boardMonthlySupport" class="text-[8px] font-bold text-pink-100 bg-black/20 rounded px-1 py-0.5">-0원/월 펜딩</span>
+                                    <div id="sim-pendingPerMonthBadge" class="text-[7px] sm:text-[7.5px] bg-black/20 rounded px-1 py-0.5 font-bold text-pink-100 truncate">-0원/월 펜딩</div>
                                 </div>
                             </div>
 
                             <!-- 최종 GAP 요약 박스 -->
-                            <div class="bg-white rounded-md p-2.5 border border-pink-200 flex flex-col gap-1 mb-2.5">
-                                <div class="flex justify-between items-center text-[9px] md:text-[10px] text-slate-500">
+                            <div class="bg-white rounded-lg p-2.5 border border-pink-200 flex flex-col gap-1.5 mb-2">
+                                <div class="flex justify-between items-center text-[8.5px] sm:text-[10px] text-slate-500">
                                     <span>지원금 펜딩 산출 (<span id="sim-pendingFormula">0만원 ÷ 54개월</span>)</span>
                                     <span class="font-bold text-uplus">매월 <span id="sim-monthlySupportText">0</span>원 지원 효과</span>
                                 </div>
-                                <div class="border-t border-slate-100 pt-1.5 mt-0.5 flex justify-between items-center">
-                                    <span class="text-[10px] md:text-xs font-black text-slate-800">최종 월 요금 GAP (실질 차액)</span>
-                                    <div id="sim-finalGapBadge" class="text-right">
-                                        <span id="sim-finalGapAmount" class="text-sm md:text-base font-black text-blue-600">0원</span>
-                                        <span id="sim-finalGapDesc" class="block text-[8px] font-bold text-slate-500">기존 대비 월 부담 차이</span>
+                                <div class="flex justify-between items-center border-t border-slate-100 pt-1.5">
+                                    <span class="text-[10px] sm:text-xs font-black text-slate-800">최종 월 요금 GAP (실질 차액)</span>
+                                    <div class="text-right">
+                                        <div id="sim-finalGapDisplay" class="text-xs sm:text-sm font-black text-uplus">+0원 차이</div>
+                                        <div id="sim-finalGapSub" class="text-[7.5px] sm:text-[8px] text-slate-400">지원금 펜딩 후 실제 월 부담 차이</div>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- 약정 경과 후 추가 요금 할인 로드맵 요약 -->
-                            <div class="bg-slate-900 rounded-lg p-2.5 text-white">
-                                <div class="flex justify-between items-center mb-2">
-                                    <span class="text-[10px] md:text-[11px] font-black text-pink-300">★ 약정 경과 후 추가 요금 할인 로드맵</span>
-                                    <span class="text-[8px] text-slate-400">VAT 포함 기준</span>
+                            <div class="bg-slate-800 rounded-lg p-2.5 text-white">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <span class="text-[9.5px] sm:text-[10px] font-black text-pink-300">★ 약정 경과 후 추가 요금 할인 로드맵</span>
+                                    <span class="text-[7.5px] sm:text-[8px] text-slate-400">VAT 포함 기준</span>
                                 </div>
-                                <div class="flex flex-col gap-1.5">
-                                    <div class="flex items-center justify-between bg-slate-800/90 rounded-md px-2.5 py-2 border border-slate-700/80">
+                                <div class="space-y-1.5">
+                                    <!-- 31개월 차 재약정 인터넷 할인 -->
+                                    <div class="bg-white/10 rounded-md px-2 py-1.5 flex justify-between items-center gap-1">
                                         <div>
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="bg-uplus text-white text-[8px] font-black px-1.5 py-0.5 rounded">31개월 차~</span>
-                                                <span class="text-[10px] md:text-[11px] font-bold text-slate-100">재약정 시 인터넷 할인</span>
+                                            <div class="flex items-center gap-1">
+                                                <span class="bg-uplus text-white text-[7.5px] sm:text-[8px] font-black px-1.5 py-0.5 rounded">31개월 차~</span>
+                                                <span class="text-[9.5px] sm:text-[10px] font-bold text-white">재약정 시 인터넷 할인</span>
                                             </div>
-                                            <p id="sim-recontractDetail" class="text-[8px] text-slate-400 mt-0.5">회선당 6,600원 × 10회선</p>
+                                            <div id="sim-recontractDesc" class="text-[7.5px] sm:text-[8.5px] text-slate-300 mt-0.5">회선당 6,600원 × 0회선</div>
                                         </div>
-                                        <span id="sim-recontractDiscount" class="text-xs font-black text-pink-400 whitespace-nowrap">-66,000원/월</span>
+                                        <div id="sim-recontractDiscount" class="text-[10.5px] sm:text-xs font-black text-pink-300 whitespace-nowrap">-0원/월</div>
                                     </div>
-                                    <div class="flex items-center justify-between bg-slate-800/90 rounded-md px-2.5 py-2 border border-slate-700/80">
+                                    <!-- 37개월 차 셋탑박스 임대료 할인 -->
+                                    <div id="sim-settopCard" class="bg-white/10 rounded-md px-2 py-1.5 flex justify-between items-center gap-1">
                                         <div>
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="bg-blue-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded">37개월 차~</span>
-                                                <span class="text-[10px] md:text-[11px] font-bold text-slate-100">셋탑박스 임대료 할인 <span class="text-[8px] font-normal text-slate-400">(3년 약정 기준)</span></span>
+                                            <div class="flex items-center gap-1">
+                                                <span class="bg-blue-600 text-white text-[7.5px] sm:text-[8px] font-black px-1.5 py-0.5 rounded">37개월 차~</span>
+                                                <span class="text-[9.5px] sm:text-[10px] font-bold text-white">셋탑박스 임대료 할인 <span class="text-[8px] text-slate-300 font-normal">(3년 약정 기준)</span></span>
                                             </div>
-                                            <p id="sim-settopDetail" class="text-[8px] text-slate-400 mt-0.5">회선당 2,200원 × 75회선</p>
+                                            <div id="sim-settopDesc" class="text-[7.5px] sm:text-[8.5px] text-slate-300 mt-0.5">회선당 2,200원 × 0회선</div>
                                         </div>
-                                        <span id="sim-settopDiscount" class="text-xs font-black text-sky-400 whitespace-nowrap">-165,000원/월</span>
+                                        <div id="sim-settopDiscount" class="text-[10.5px] sm:text-xs font-black text-sky-300 whitespace-nowrap">-0원/월</div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 월별 상세 로드맵 자세히 보기 버튼 (메인 견적서 캡처 시 제외) -->
-                            <button type="button" onclick="openRoadmapModal()" data-html2canvas-ignore="true" class="w-full mt-2.5 bg-white hover:bg-pink-50 text-uplus border border-uplus/60 py-2 rounded-lg text-[11px] md:text-xs font-black flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
-                                <span>📊</span>
-                                <span id="sim-roadmapBtnText">1~60개월 월별 상세 로드맵 자세히 보기</span>
+                            <!-- 상세 로드맵 팝업 열기 버튼 (캡처 시 제외) -->
+                            <button type="button" id="sim-openRoadmapBtn" onclick="openRoadmapModal()" class="w-full mt-2 bg-white hover:bg-pink-50 text-uplus border border-uplus/40 py-2 rounded-lg text-[10.5px] sm:text-xs font-black flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                <span id="sim-roadmapBtnLabel">1~60개월 월별 상세 로드맵 자세히 보기</span>
                             </button>
                         </div>
                     </div>
@@ -313,148 +342,136 @@
             </div>
         </div>
 
-        <button id="sim-captureBtn" onclick="captureAndSaveSim(this)" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 md:py-3 rounded-lg text-xs md:text-sm font-bold mt-3 shadow-md tracking-tight transition-all active:scale-95">
-            견적서 이미지 저장하기 (A4)
+        <!-- 견적서 A4 1장 저장 버튼 -->
+        <button type="button" id="sim-captureBtn" onclick="captureAndSaveSim(this)" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl text-xs sm:text-sm font-black mt-3 shadow-md tracking-tight flex items-center justify-center gap-1.5 transition-all active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            <span>견적서 이미지 저장하기 (초고화질 A4)</span>
         </button>
     </div>
 
-    <!-- 월별 상세 로드맵 팝업 모달 -->
-    <div id="roadmap-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-1 sm:p-3 md:p-4" onclick="if(event.target === this) closeRoadmapModal()">
+    <!-- ========================================================================= -->
+    <!-- ★ [2. 월별 상세 로드맵 팝업 모달] ★ -->
+    <!-- ========================================================================= -->
+    <div id="roadmap-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3 md:p-4" onclick="if(event.target === this) closeRoadmapModal()">
         <div class="bg-white rounded-xl sm:rounded-2xl w-full max-w-[560px] max-h-[94vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
             <!-- 모달 상단 컨트롤 바 -->
-            <div class="bg-slate-900 text-white px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
+            <div class="bg-slate-900 text-white px-3 py-2.5 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-uplus"></span>
-                    <h4 class="text-xs md:text-sm font-black tracking-tight">월별 요금 비교 & 할인 상세 로드맵</h4>
+                    <span class="text-xs sm:text-sm font-black tracking-tight">월별 요금 비교 상세 로드맵</span>
                 </div>
-                <button type="button" onclick="closeRoadmapModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors" aria-label="닫기">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <button type="button" onclick="closeRoadmapModal()" class="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors" aria-label="닫기">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <!-- 스크롤 영역 (내부 전체가 A4 2장 이미지로 저장됨) -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden p-1.5 sm:p-3 bg-slate-100">
+            <!-- 스크롤 본문 (캡처 원본 소스) -->
+            <div class="overflow-y-auto roadmap-scroll flex-1 bg-slate-50/70 p-2 sm:p-3">
                 <div id="roadmap-capture-area" class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                    <!-- 로드맵 리포트 브랜드 헤더 -->
-                    <div id="rm-sec-header" class="bg-uplus p-2.5 sm:p-3.5 text-white">
+                    <!-- 로드맵 헤더 -->
+                    <div id="rm-sec-header" class="bg-uplus p-3 sm:p-3.5 text-white">
                         <div class="flex justify-between items-start gap-2">
                             <div>
-                                <p class="text-[8.5px] sm:text-[9px] font-bold uppercase tracking-widest text-pink-200">LG Uplus Business Roadmap</p>
-                                <h3 id="roadmap-headerTitle" class="text-[13px] sm:text-base font-black mt-0.5">5년 약정 (1~60개월) 요금 비교 로드맵</h3>
+                                <div class="text-[8.5px] sm:text-[9px] font-bold uppercase tracking-widest text-pink-200">LG Uplus Business Roadmap</div>
+                                <h4 id="roadmap-headerTitle" class="text-sm sm:text-base font-black mt-0.5 leading-snug">5년 약정 (1~60개월) 요금 비교 로드맵</h4>
                             </div>
-                            <span id="roadmap-dateBadge" class="bg-black/20 px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold shrink-0">2026.04.01</span>
+                            <span id="roadmap-dateBadge" class="bg-black/20 px-2 py-0.5 rounded text-[9.5px] sm:text-[10px] font-bold shrink-0">2026.12.04</span>
                         </div>
-                        <div id="roadmap-metaBadges" class="flex flex-wrap gap-1 mt-2 text-[8.5px] sm:text-[9px] font-bold"></div>
+                        <div id="roadmap-metaBadges" class="flex flex-wrap gap-1 mt-2 text-[8.5px] sm:text-[9.5px] font-bold"></div>
                     </div>
 
                     <div class="p-2 sm:p-3">
-                        <!-- 구간별 핵심 변화 요약 카드 -->
-                        <div id="rm-sec-stages" class="grid grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-1.5 mb-2.5 sm:mb-3">
+                        <!-- 구간별 핵심 변화 요약 카드 (3단계 구성) -->
+                        <div id="rm-sec-stages" class="grid grid-cols-3 gap-1 sm:gap-1.5 mb-2.5 sm:mb-3">
                             <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 sm:p-2 text-center">
-                                <span class="inline-block bg-slate-200 text-slate-700 text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">1~30개월 (초기)</span>
+                                <span id="rm-stage1-label" class="inline-block bg-slate-200 text-slate-700 text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">1~30개월 (초기)</span>
                                 <div class="text-[8.5px] sm:text-[9px] text-slate-500">청구 <span id="rm-stage1-billed" class="font-bold text-slate-700">0</span>원</div>
                                 <div class="text-[11px] sm:text-sm font-black text-slate-900 mt-0.5"><span id="rm-stage1-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
                                 <div id="rm-stage1-gap" class="text-[7.5px] sm:text-[8px] font-bold mt-0.5 text-uplus">타사대비 +0원</div>
                             </div>
-                            <div class="bg-pink-50/60 border border-pink-200 rounded-lg p-1.5 sm:p-2 text-center">
+                            <div id="rm-stage2-card" class="bg-pink-50/60 border border-pink-200 rounded-lg p-1.5 sm:p-2 text-center">
                                 <span id="rm-stage2-label" class="inline-block bg-uplus text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">31~36개월 (재약정)</span>
                                 <div class="text-[8.5px] sm:text-[9px] text-slate-500">청구 <span id="rm-stage2-billed" class="font-bold text-slate-700">0</span>원</div>
-                                <div class="text-[11px] sm:text-sm font-black text-uplus mt-0.5"><span id="rm-stage2-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
+                                <div id="rm-stage2-effWrap" class="text-[11px] sm:text-sm font-black text-uplus mt-0.5"><span id="rm-stage2-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
                                 <div id="rm-stage2-gap" class="text-[7.5px] sm:text-[8px] font-bold mt-0.5 text-uplus">인터넷할인 적용</div>
                             </div>
-                            <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-1.5 sm:p-2 text-center">
-                                <span id="rm-stage3-label" class="inline-block bg-blue-600 text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">37~54개월 (셋탑할인)</span>
+                            <div id="rm-stage3-card" class="bg-sky-50/70 border border-sky-200 rounded-lg p-1.5 sm:p-2 text-center">
+                                <span id="rm-stage3-label" class="inline-block bg-blue-600 text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">37~60개월 (셋탑할인)</span>
                                 <div class="text-[8.5px] sm:text-[9px] text-slate-500">청구 <span id="rm-stage3-billed" class="font-bold text-slate-700">0</span>원</div>
-                                <div class="text-[11px] sm:text-sm font-black text-blue-700 mt-0.5"><span id="rm-stage3-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
+                                <div id="rm-stage3-effWrap" class="text-[11px] sm:text-sm font-black text-blue-700 mt-0.5"><span id="rm-stage3-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
                                 <div id="rm-stage3-gap" class="text-[7.5px] sm:text-[8px] font-bold mt-0.5 text-blue-600">셋탑+인터넷 할인</div>
-                            </div>
-                            <div id="rm-stage4-card" class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-1.5 sm:p-2 text-center">
-                                <span id="rm-stage4-label" class="inline-block bg-emerald-600 text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1">55~60개월 (재약정펜딩)</span>
-                                <div class="text-[8.5px] sm:text-[9px] text-slate-500">청구 <span id="rm-stage4-billed" class="font-bold text-slate-700">0</span>원</div>
-                                <div class="text-[11px] sm:text-sm font-black text-emerald-700 mt-0.5"><span id="rm-stage4-eff">0</span><span class="text-[8px] sm:text-[9px] font-bold">원</span></div>
-                                <div id="rm-stage4-gap" class="text-[7.5px] sm:text-[8px] font-bold mt-0.5 text-emerald-600">재약정 펜딩 적용</div>
                             </div>
                         </div>
 
-                        <!-- 할인 및 펜딩 적용 기준 바 -->
-                        <div id="rm-sec-criteria" class="bg-slate-800 text-white rounded-lg p-2 sm:p-2.5 mb-2.5 sm:mb-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 text-center text-[8.5px] sm:text-[9px]">
+                        <!-- 할인 및 펜딩 적용 기준 바 (3열 구성) -->
+                        <div id="rm-sec-criteria" class="bg-slate-800 text-white rounded-lg p-2 sm:p-2.5 mb-2.5 sm:mb-3 grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[8.5px] sm:text-[9px]">
                             <div>
                                 <div class="text-slate-400">지원금 월할 펜딩</div>
                                 <div id="rm-info-pending" class="font-black text-pink-300 text-[10px] sm:text-[11px] mt-0.5">-0원/월</div>
                                 <div id="rm-info-pendingPeriod" class="text-[7.5px] sm:text-[8px] text-slate-400">1~54개월 적용</div>
                             </div>
-                            <div class="sm:border-l border-white/10 px-1">
-                                <div class="text-slate-400">31개월 차 재약정</div>
+                            <div class="border-l border-white/10 px-1">
+                                <div id="rm-info-recontractTitle" class="text-slate-400">31개월 차 재약정</div>
                                 <div id="rm-info-recontract" class="font-black text-pink-300 text-[10px] sm:text-[11px] mt-0.5">-0원/월</div>
                                 <div class="text-[7.5px] sm:text-[8px] text-slate-400">인터넷 6,600원×회선</div>
                             </div>
-                            <div class="sm:border-l border-white/10 px-1">
+                            <div class="border-l border-white/10 px-1">
                                 <div class="text-slate-400">37개월 차 셋탑할인</div>
                                 <div id="rm-info-settop" class="font-black text-sky-300 text-[10px] sm:text-[11px] mt-0.5">-0원/월</div>
                                 <div class="text-[7.5px] sm:text-[8px] text-slate-400">셋탑 2,200원×회선</div>
                             </div>
-                            <div class="sm:border-l border-white/10 px-1">
-                                <div id="rm-info-recontractPendingTitle" class="text-slate-400">재약정 펜딩 (55개월~)</div>
-                                <div id="rm-info-recontractPending" class="font-black text-emerald-300 text-[10px] sm:text-[11px] mt-0.5">-0원/월</div>
-                                <div id="rm-info-recontractPendingFormula" class="text-[7.5px] sm:text-[8px] text-slate-400">18만×회선÷60개월</div>
-                            </div>
                         </div>
 
                         <!-- 월별 상세 비교 테이블 -->
-                        <div id="rm-sec-table" class="border border-slate-200 rounded-lg overflow-hidden mb-2.5 sm:mb-3">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-100 border-b border-slate-200 text-[8px] sm:text-[9px] text-slate-600 font-bold">
+                        <div id="rm-sec-table" class="border border-slate-200 rounded-lg overflow-hidden mb-3">
+                            <table class="w-full text-left border-collapse text-[8.5px] sm:text-[10px]">
+                                <thead class="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold">
                                     <tr>
-                                        <th class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-center border-r border-slate-200 w-[34px] sm:w-[44px]">개월</th>
-                                        <th class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-center border-r border-slate-200">구간/혜택</th>
-                                        <th id="rm-th-comp" class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-right border-r border-slate-200">KT 기존</th>
-                                        <th class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-right border-r border-slate-200">U+ 청구<br><span class="text-[6.5px] sm:text-[7px] font-normal text-slate-400">(할인반영)</span></th>
-                                        <th class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-right border-r border-slate-200 text-uplus">실질체감<br><span class="text-[6.5px] sm:text-[7px] font-normal text-pink-400">(펜딩반영)</span></th>
-                                        <th class="px-1 sm:px-1.5 py-1.5 sm:py-2 text-right">월 GAP</th>
+                                        <th class="px-1 sm:px-1.5 py-2 text-center border-r border-slate-200">개월</th>
+                                        <th class="px-1 sm:px-1.5 py-2 text-center border-r border-slate-200">구간/혜택</th>
+                                        <th id="rm-th-comp" class="px-1 sm:px-1.5 py-2 text-right border-r border-slate-200">KT 기존</th>
+                                        <th class="px-1 sm:px-1.5 py-2 text-right border-r border-slate-200">U+ 청구<div class="text-[7px] font-normal text-slate-400">(할인반영)</div></th>
+                                        <th class="px-1 sm:px-1.5 py-2 text-right border-r border-slate-200 text-uplus">실질체감<div class="text-[7px] font-normal text-pink-400">(펜딩반영)</div></th>
+                                        <th class="px-1 sm:px-1.5 py-2 text-right">월 GAP</th>
                                     </tr>
                                 </thead>
-                                <tbody id="roadmap-tbody" class="divide-y divide-slate-100 text-[8.5px] sm:text-[10px]"></tbody>
+                                <tbody id="roadmap-tbody" class="divide-y divide-slate-100"></tbody>
                             </table>
                         </div>
 
-                        <!-- 전체 기간 누적 요약 푸터 -->
-                        <div id="rm-sec-total" class="bg-slate-900 text-white rounded-xl p-2.5 sm:p-3">
-                            <div class="text-[10px] font-black text-pink-300 border-b border-white/10 pb-1.5 mb-2 flex justify-between">
-                                <span id="rm-total-title">■ 60개월 전체 기간 누적 비교 요약</span>
-                                <span class="text-[8px] font-normal text-slate-400">VAT 포함 기준</span>
-                            </div>
-                            <div class="space-y-1 text-[10px]">
-                                <div class="flex justify-between">
-                                    <span id="rm-total-compLabel" class="text-slate-300">KT 기존 총 누적 납부액</span>
+                        <!-- 전체 기간 누적 비교 요약 -->
+                        <div id="rm-sec-total" class="bg-slate-900 text-white rounded-xl p-3">
+                            <div id="rm-total-title" class="text-[10px] sm:text-xs font-black text-pink-300 border-b border-white/15 pb-1.5 mb-2">■ 60개월 전체 기간 누적 비교 요약</div>
+                            <div class="space-y-1 text-[9.5px] sm:text-[11px]">
+                                <div class="flex justify-between text-slate-300">
+                                    <span id="rm-total-compLabel">KT 기존 총 누적 납부액</span>
                                     <span id="rm-total-comp" class="font-bold">0원</span>
                                 </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-300">LG U+ 총 청구액 (재약정+셋탑할인 반영)</span>
+                                <div class="flex justify-between text-slate-300">
+                                    <span>LG U+ 총 누적 청구액 (약정/재약정 할인 반영)</span>
                                     <span id="rm-total-billed" class="font-bold">0원</span>
                                 </div>
                                 <div class="flex justify-between text-pink-300">
-                                    <span id="rm-total-voucherLabel">LG U+ 특전 지원금 총 상계액</span>
+                                    <span id="rm-total-voucherLabel">LG U+ 특전 지원금 총 상계액 (1~54개월)</span>
                                     <span id="rm-total-voucher" class="font-bold">-0원</span>
-                                </div>
-                                <div class="flex justify-between text-emerald-300">
-                                    <span id="rm-total-recontractVoucherLabel">재약정 지원금 펜딩 상계액</span>
-                                    <span id="rm-total-recontractVoucher" class="font-bold">-0원</span>
                                 </div>
                                 <div class="flex justify-between border-t border-white/10 pt-1.5 mt-1 text-xs">
                                     <span class="font-black text-white">LG U+ 최종 실질 누적 부담액</span>
                                     <span id="rm-total-effective" class="font-black text-white">0원</span>
                                 </div>
                                 <div class="flex justify-between items-center bg-white/10 rounded-lg px-2.5 py-2 mt-2">
-                                    <span class="font-black text-[11px] text-pink-200">약정 전체 최종 누적 차액 (GAP)</span>
+                                    <span class="font-black text-[10.5px] sm:text-[11px] text-pink-200">전체 최종 누적 차액 (GAP)</span>
                                     <span id="rm-total-gap" class="font-black text-sm text-sky-300">0원</span>
                                 </div>
                             </div>
                         </div>
 
-                        <p id="rm-sec-copyright" class="text-[8px] text-slate-400 text-center mt-2.5">
-                            © LG Uplus Corp. 본 로드맵은 초기 지원금 월할 펜딩(1~30/54개월), 31개월 차 재약정·37개월 차 셋탑 할인 및 재약정 시기 펜딩(3년 15만÷36개월 / 5년 18만÷60개월) 기준 시뮬레이션입니다.
+                        <p id="rm-sec-copyright" class="text-[8px] text-slate-400 text-center mt-2.5 leading-relaxed">
+                            © LG Uplus Corp. 본 로드맵은 지원금 월할 펜딩(3년 36개월 / 5년 54개월), 31개월 차 재약정 인터넷 할인 및 37개월 차 셋탑박스 할인 기준 시뮬레이션입니다.
                         </p>
                     </div>
                 </div>
@@ -462,28 +479,104 @@
 
             <!-- 모달 하단 액션 버튼 바 -->
             <div class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex gap-2 shrink-0">
-                <button type="button" id="roadmap-saveBtn" onclick="captureAndSaveRoadmap(this)" class="flex-1 bg-uplus hover:bg-pink-700 text-white py-2.5 rounded-xl text-xs md:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                <button type="button" id="roadmap-saveBtn" onclick="captureAndSaveRoadmap(this)" class="flex-1 bg-uplus hover:bg-pink-700 text-white py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-95">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
                     </svg>
-                    <span>로드맵 전체 이미지 저장 (A4 1장)</span>
+                    <span>로드맵 전체 이미지 저장 (A4 2장)</span>
                 </button>
-                <button type="button" onclick="closeRoadmapModal()" class="px-3.5 sm:px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs md:text-sm font-bold transition-colors">
+                <button type="button" onclick="closeRoadmapModal()" class="px-3.5 sm:px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition-colors">
                     닫기
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 이미지 저장 완료 안내 토스트 -->
-    <div id="save-toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border border-white/10 whitespace-nowrap"></div>
+    <!-- 비차단 토스트 메시지 컨테이너 -->
+    <div id="toast-message" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-white/10 whitespace-nowrap"></div>
 
     <script>
-        // 로드맵 팝업 및 이미지 저장에서 공유하는 최신 시뮬레이션 계산 상태
-        let latestSimState = null;
+        // =========================================================================
+        // ★ [1. 요금 및 상품권 단가표 (DB)] ★
+        // =========================================================================
+        const simPriceDB = {
+            "3": {
+                internet: {
+                    "광랜": { price: 25000, desc: "100Mbps 속도의 광랜망의 기본 서비스" },
+                    "기가Slim": { price: 30000, desc: "500Mbps 기가속도의 안정적인 서비스" },
+                    "기가1G": { price: 35000, desc: "1Gbps 기가속도의 가장 빠른 서비스" }
+                },
+                tv: {
+                    "실속형": { main: 12000, sub: 7000, desc: "217개 채널" },
+                    "기본형": { main: 13000, sub: 7500, desc: "223개 채널" }
+                }
+            },
+            "5": {
+                internet: {
+                    "광랜": { price: 20000, desc: "100Mbps 속도의 광랜망의 기본 서비스" },
+                    "기가Slim": { price: 25000, desc: "500Mbps 기가속도의 안정적인 서비스" },
+                    "기가1G": { price: 30000, desc: "1Gbps 기가속도의 가장 빠른 서비스" }
+                },
+                tv: {
+                    "실속형": { main: 10000, sub: 6000, desc: "217개 채널" },
+                    "기본형": { main: 11000, sub: 6500, desc: "223개 채널" }
+                }
+            },
+            equipment: {
+                "WIFI": { price: 1000, desc: "보안이 강화된 정품 통합형 WIFI" },
+                "UHD3셋탑": { price: 1000, desc: "국내최초 구글이 들어간 셋탑" },
+                "UHD4셋탑": { price: 2000, desc: "UHD화질과 넷플릭스, 유튜브 등 OTT 지원" }
+            },
+            voucherDB: {
+                "3": {
+                    "광랜": { "모텔": 200000, "원룸": 200000 },
+                    "기가Slim": { "모텔": 230000, "원룸": 230000 },
+                    "기가1G": { "모텔": 240000, "원룸": 240000 }
+                },
+                "5": {
+                    "광랜": { "모텔": 250000, "원룸": 250000 },
+                    "기가Slim": { "모텔": 280000, "원룸": 280000 },
+                    "기가1G": { "모텔": 290000, "원룸": 290000 }
+                }
+            }
+        };
 
+        // A4 초고화질 인쇄 규격 상수 및 기기별 최대 안전 해상도 산출 (350~450 DPI)
+        const A4_ASPECT_RATIO = 210 / 297; // 약 0.7071
+        const A4_RENDER_WIDTH = 740;
+        const A4_FALLBACK_SPEC = { width: 2480, height: 3508, dpi: 300, margin: 36 };
+
+        function getA4PrintSpec() {
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+
+            if (isIOS) {
+                // iOS Safari 캔버스 최대 면적 제한(16.7MP) 내 최대 인쇄 해상도 (350 DPI)
+                return { width: 2894, height: 4093, dpi: 350, margin: 44 };
+            }
+            if (isMobile) {
+                // Android 모바일 초고화질 (400 DPI)
+                return { width: 3308, height: 4678, dpi: 400, margin: 50 };
+            }
+            // PC / 데스크톱 인쇄소급 초고화질 (450 DPI)
+            return { width: 3720, height: 5262, dpi: 450, margin: 56 };
+        }
+
+        // 현재 시뮬레이션 계산 상태를 저장하여 로드맵 모달과 공유
+        let latestSimState = null;
+        let toastTimer = null;
+
+        // =========================================================================
+        // ★ [2. 초기 설정 및 이벤트 바인딩] ★
+        // =========================================================================
         document.addEventListener('DOMContentLoaded', () => {
-            const simInputs = ['sim-contract', 'sim-internet', 'sim-tv', 'sim-tvTotal', 'sim-freeWifi', 'sim-freeUHD3', 'sim-UHD4', 'sim-extraVoucher', 'sim-facility', 'sim-compCarrier'];
+            const simInputs = [
+                'sim-contract', 'sim-internet', 'sim-tv', 'sim-tvTotal',
+                'sim-freeWifi', 'sim-freeUHD3', 'sim-UHD4', 'sim-extraSupport',
+                'sim-facility', 'sim-compCarrier'
+            ];
+
             simInputs.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -494,30 +587,40 @@
                 }
             });
 
-            // 타사 기존 요금 입력 필드 콤마 포맷팅 및 실시간 계산 연결
-            const compPriceInput = document.getElementById('sim-compPrice');
-            if (compPriceInput) {
-                compPriceInput.addEventListener('input', function(e) {
-                    const rawVal = e.target.value.replace(/[^0-9]/g, '');
-                    e.target.value = rawVal ? parseInt(rawVal, 10).toLocaleString() : '';
+            // 타사 월 납부액 콤마 자동 포맷 및 실시간 계산
+            const compPriceEl = document.getElementById('sim-compPrice');
+            if (compPriceEl) {
+                compPriceEl.addEventListener('input', (e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    e.target.value = digits ? parseInt(digits, 10).toLocaleString() : '';
+                    updateSimTable();
+                });
+                compPriceEl.addEventListener('blur', (e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    e.target.value = digits ? parseInt(digits, 10).toLocaleString() : '0';
                     updateSimTable();
                 });
             }
 
-            const today = new Date().toISOString().split('T')[0];
+            // 오늘 날짜 기본 설정
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
             const dateInput = document.getElementById('sim-docDate');
-            if (dateInput) dateInput.value = today;
+            if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
 
+            // 회선 목록 (1~200회선) 생성
             const tvSelect = document.getElementById('sim-tvTotal-select');
             if (tvSelect) {
                 for (let i = 1; i <= 200; i++) {
                     const opt = document.createElement('option');
                     opt.value = i;
-                    opt.innerText = i + ' 회선';
-                    if (i === 75) opt.selected = true;
+                    opt.innerText = `${i} 회선`;
+                    if (i === 15) opt.selected = true;
                     tvSelect.appendChild(opt);
                 }
-                tvSelect.addEventListener('change', function() {
+                tvSelect.addEventListener('change', function () {
                     const input = document.getElementById('sim-tvTotal');
                     if (input) {
                         input.value = this.value;
@@ -526,30 +629,44 @@
                 });
             }
 
-            // 페이지 로드 시 최초 계산 실행
-            updateSimTable();
-
             // ESC 키로 로드맵 팝업 닫기
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') closeRoadmapModal();
             });
+
+            // 최초 계산 실행
+            updateSimTable();
         });
 
+        // 토스트 알림 표시
+        function showToast(message) {
+            const toast = document.getElementById('toast-message');
+            if (!toast) return;
+            toast.innerText = message;
+            toast.classList.remove('hidden', 'toast-enter');
+            void toast.offsetWidth;
+            toast.classList.add('toast-enter');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        // 총 회선수 직접입력 / 목록선택 전환
         function toggleTvTotalMode() {
             const input = document.getElementById('sim-tvTotal');
             const select = document.getElementById('sim-tvTotal-select');
             const modeBtn = document.getElementById('tv-mode-btn');
-
             if (!select || !input || !modeBtn) return;
 
             if (select.classList.contains('hidden')) {
                 select.classList.remove('hidden');
                 input.classList.add('hidden');
                 modeBtn.innerText = '직접입력';
-                
-                let val = parseInt(input.value, 10) || 75;
+
+                let val = parseInt(input.value, 10) || 15;
                 if (val < 1) val = 1;
-                if (val > 200) val = 200; 
+                if (val > 200) val = 200;
                 select.value = val;
                 input.value = val;
             } else {
@@ -561,258 +678,221 @@
             updateSimTable();
         }
 
-        const simPriceDB = {
-            "3": { 
-                internet: {
-                    "광랜": { price: 25000, desc: "100Mbps 속도의 광랜망의 기본 서비스" },
-                    "기가Slim": { price: 30000, desc: "500Mbps 기가속도의 안정적인 서비스" },
-                    "기가1G": { price: 35000, desc: "1Gbps 기가속도의 가장 빠른 서비스" }
-                }, 
-                tv: {
-                    "실속형": { main: 12000, sub: 7000, desc: "217개 채널" },
-                    "기본형": { main: 13000, sub: 7500, desc: "223개 채널" }
-                } 
-            },
-            "5": { 
-                internet: {
-                    "광랜": { price: 20000, desc: "100Mbps 속도의 광랜망의 기본 서비스" },
-                    "기가Slim": { price: 25000, desc: "500Mbps 기가속도의 안정적인 서비스" },
-                    "기가1G": { price: 30000, desc: "1Gbps 기가속도의 가장 빠른 서비스" }
-                }, 
-                tv: {
-                    "실속형": { main: 10000, sub: 6000, desc: "217개 채널" },
-                    "기본형": { main: 11000, sub: 6500, desc: "223개 채널" }
-                } 
-            },
-            equipment: {
-                "WIFI": { price: 1000, desc: "보안이 강화된 정품 통합형 WIFI" },
-                "UHD3셋탑": { price: 1000, desc: "국내최초 구글이 들어간 셋탑" },
-                "UHD4셋탑": { price: 2000, desc: "UHD화질과 넷플릭스, 유튜브 등 OTT 지원" }
-            },
-            voucherDB: { 
-                "3": {
-                    "광랜": { "모텔": 200000, "원룸": 200000 },
-                    "기가Slim": { "모텔": 230000, "원룸": 230000 },
-                    "기가1G": { "모텔": 240000, "원룸": 240000 }
-                }, 
-                "5": {
-                    "광랜": { "모텔": 250000, "원룸": 250000 },
-                    "기가Slim": { "모텔": 280000, "원룸": 280000 },
-                    "기가1G": { "모텔": 290000, "원룸": 290000 }
-                } 
-            }
-        };
-
+        // =========================================================================
+        // ★ [3. 핵심 견적 및 타사 비교 계산 로직] ★
+        // =========================================================================
         function updateSimTable() {
             const contractEl = document.getElementById('sim-contract');
             const internetTypeEl = document.getElementById('sim-internet');
             const tvTypeEl = document.getElementById('sim-tv');
             const tvTotalEl = document.getElementById('sim-tvTotal');
             const facilityTypeEl = document.getElementById('sim-facility');
-            
+
             const freeWifiEl = document.getElementById('sim-freeWifi');
             const freeUHD3El = document.getElementById('sim-freeUHD3');
             const uhd4El = document.getElementById('sim-UHD4');
-            const extraVoucherEl = document.getElementById('sim-extraVoucher');
+            const extraSupportEl = document.getElementById('sim-extraSupport');
 
             if (!contractEl || !internetTypeEl || !tvTypeEl || !tvTotalEl || !facilityTypeEl) return;
 
             const contract = contractEl.value;
             const internetType = internetTypeEl.value;
             const tvType = tvTypeEl.value;
-            const tvTotal = parseInt(tvTotalEl.value, 10) || 0;
+            const tvTotal = Math.max(0, parseInt(tvTotalEl.value, 10) || 0);
             const facilityType = facilityTypeEl.value;
-            
+
             const freeWifi = freeWifiEl ? freeWifiEl.checked : false;
             const freeUHD3 = freeUHD3El ? freeUHD3El.checked : false;
             const isUHD4 = uhd4El ? uhd4El.checked : false;
-            const hasExtraVoucher = extraVoucherEl ? extraVoucherEl.checked : false;
+            const hasExtraSupport = extraSupportEl ? extraSupportEl.checked : false;
 
+            // 멀티라인(1:8) 회선 배분
             const internetQty = Math.ceil(tvTotal / 8);
-            const tvMainQty = internetQty; 
+            const tvMainQty = internetQty;
             const tvSubQty = Math.max(0, tvTotal - tvMainQty);
 
             const displayTotalLines = document.getElementById('sim-displayTotalLines');
             if (displayTotalLines) displayTotalLines.innerText = tvTotal;
-            
+
             const contractBasis = document.getElementById('sim-contractBasis');
-            if (contractBasis) contractBasis.innerText = contract + "년 약정 기준";
+            if (contractBasis) contractBasis.innerText = `${contract}년 약정 기준`;
+
+            const extraNoteEl = document.getElementById('sim-extraSupportNote');
+            if (extraNoteEl) extraNoteEl.classList.toggle('hidden', !hasExtraSupport);
 
             const tbody = document.getElementById('sim-priceTable');
             if (!tbody) return;
-            tbody.innerHTML = ""; 
+            tbody.innerHTML = "";
 
             let subtotal = 0;
 
             function createMobileRow(category, productName, spec, qty, unitPrice, amount, isFree = false) {
-                const amountStr = isFree ? `<span class="free-row">무료</span>` : amount.toLocaleString();
+                const unitPriceWithVat = Math.round(unitPrice * 1.1);
+                const amountWithVat = isFree ? 0 : qty * unitPriceWithVat;
+                const amountStr = isFree ? `<span class="free-row">무료</span>` : amountWithVat.toLocaleString();
                 return `
                     <tr>
                         <td class="px-1 sm:px-2 py-1.5 text-center border-r border-slate-200 text-slate-500 text-[9px] sm:text-[10px] leading-[1.2] tracking-tighter break-keep">${category.replace(' ', '<br>')}</td>
                         <td class="px-1.5 sm:px-2 py-1.5 border-r border-slate-200">
                             <div class="font-bold text-slate-800 text-[10px] sm:text-[11px] tracking-tight">${productName}</div>
-                            <div class="text-slate-500 text-[8.5px] sm:text-[9px] mt-0.5 leading-tight tracking-tighter">${spec}</div>
+                            <div class="text-slate-500 text-[8px] sm:text-[9px] mt-0.5 leading-tight tracking-tighter">${spec}</div>
                         </td>
                         <td class="px-1 sm:px-2 py-1.5 text-center border-r border-slate-200 font-bold text-slate-800 text-[10px] sm:text-[11px]">${qty.toLocaleString()}</td>
-                        <td class="px-1 sm:px-2 py-1.5 text-right border-r border-slate-200 text-slate-600 font-medium text-[10px] sm:text-[11px] tracking-tighter">${unitPrice.toLocaleString()}</td>
-                        <td class="px-1.5 sm:px-2 py-1.5 text-right font-bold text-slate-900 text-[11px] sm:text-[12px] tracking-tighter whitespace-nowrap">${amountStr}</td>
+                        <td class="px-1 sm:px-2 py-1.5 text-right border-r border-slate-200 text-slate-600 font-medium text-[10px] sm:text-[11px] tracking-tighter">${unitPriceWithVat.toLocaleString()}</td>
+                        <td class="px-1.5 sm:px-2 py-1.5 text-right font-bold text-slate-900 text-[10.5px] sm:text-[12px] tracking-tighter whitespace-nowrap">${amountStr}</td>
                     </tr>
                 `;
             }
 
+            // 인터넷
             const internetData = simPriceDB[contract].internet[internetType];
             const internetAmount = internetQty * internetData.price;
             subtotal += internetAmount;
             tbody.innerHTML += createMobileRow("멀티라인(1:8)", `${internetType} 인터넷`, internetData.desc, internetQty, internetData.price, internetAmount);
 
+            // TV 메인
             const tvData = simPriceDB[contract].tv[tvType];
             const tvMainAmount = tvMainQty * tvData.main;
             subtotal += tvMainAmount;
             tbody.innerHTML += createMobileRow("IPTV 메인회선", `${tvType} (주)`, tvData.desc, tvMainQty, tvData.main, tvMainAmount);
 
+            // TV 추가
             const tvSubAmount = tvSubQty * tvData.sub;
             subtotal += tvSubAmount;
             tbody.innerHTML += createMobileRow("IPTV 추가회선", `${tvType} (부)`, tvData.desc, tvSubQty, tvData.sub, tvSubAmount);
 
+            // 정품 공유기 (WIFI)
             const wifiData = simPriceDB.equipment["WIFI"];
             let wifiAmount = tvTotal * wifiData.price;
-            if (freeWifi) wifiAmount = 0; 
+            if (freeWifi) wifiAmount = 0;
             subtotal += wifiAmount;
             tbody.innerHTML += createMobileRow("정품 공유기", "WIFI 임대", wifiData.desc, tvTotal, wifiData.price, wifiAmount, freeWifi);
 
+            // 셋탑박스 (UHD3 / UHD4)
             const settopData = simPriceDB.equipment["UHD3셋탑"];
             if (freeUHD3) {
                 tbody.innerHTML += createMobileRow("UHD셋탑", "UHD3 셋탑박스", settopData.desc, tvTotal, settopData.price, 0, true);
             } else if (!isUHD4) {
-                let settopAmount = tvTotal * settopData.price;
+                const settopAmount = tvTotal * settopData.price;
                 subtotal += settopAmount;
                 tbody.innerHTML += createMobileRow("UHD셋탑", "UHD3 셋탑박스", settopData.desc, tvTotal, settopData.price, settopAmount, false);
             }
 
             if (isUHD4) {
                 const uhd4Data = simPriceDB.equipment["UHD4셋탑"];
-                let uhd4Amount = tvTotal * uhd4Data.price;
+                const uhd4Amount = tvTotal * uhd4Data.price;
                 subtotal += uhd4Amount;
                 tbody.innerHTML += createMobileRow("UHD셋탑", "UHD4 셋탑박스", uhd4Data.desc, tvTotal, uhd4Data.price, uhd4Amount, false);
             }
 
+            // 공급가액, 부가세, 최종 납부액
             const vat = Math.floor(subtotal * 0.1);
             const grandTotal = subtotal + vat;
 
-            const subtotalEl = document.getElementById('sim-subtotal');
-            if (subtotalEl) subtotalEl.innerText = subtotal.toLocaleString();
-            
-            const vatTotalEl = document.getElementById('sim-vatTotal');
-            if (vatTotalEl) vatTotalEl.innerText = vat.toLocaleString();
-            
-            const totalEl = document.getElementById('sim-total');
-            if (totalEl) totalEl.innerText = grandTotal.toLocaleString();
+            document.getElementById('sim-subtotal').innerText = subtotal.toLocaleString();
+            document.getElementById('sim-vatTotal').innerText = vat.toLocaleString();
+            document.getElementById('sim-total').innerText = grandTotal.toLocaleString();
 
+            // 특전 지원금 (추가지원금 체크 시 회선당 +30,000원)
             const voucherBase = simPriceDB.voucherDB[contract][internetType][facilityType];
-            const extraVoucherPerLine = hasExtraVoucher ? 30000 : 0;
-            const totalVoucher = (voucherBase + extraVoucherPerLine) * tvTotal;
-            const voucherTotalEl = document.getElementById('sim-voucherTotal');
-            if (voucherTotalEl) voucherTotalEl.innerText = totalVoucher.toLocaleString();
+            const extraSupportPerLine = hasExtraSupport ? 30000 : 0;
+            const totalVoucher = (voucherBase + extraSupportPerLine) * tvTotal;
+            document.getElementById('sim-voucherTotal').innerText = totalVoucher.toLocaleString();
 
-            // 타사(KT/SK) 요금 GAP 및 지원금 펜딩(월할 상계) 계산 로직
+            // =====================================================================
+            // ★ 타사(KT/SK) 요금 GAP & 지원금 펜딩 분석 계산 ★
+            // =====================================================================
             const compCarrier = document.getElementById('sim-compCarrier')?.value || 'KT';
-            const compPriceRaw = document.getElementById('sim-compPrice')?.value.replace(/[^0-9]/g, '') || '0';
-            const compPrice = parseInt(compPriceRaw, 10) || 0;
+            const compPriceRaw = document.getElementById('sim-compPrice')?.value || '0';
+            const compPrice = parseInt(compPriceRaw.replace(/[^0-9]/g, ''), 10) || 0;
 
-            const contractMonths = parseInt(contract, 10) * 12; // 3년=36개월, 5년=60개월
-            const pendingMonths = contract === '3' ? 30 : 54;   // 3년=30개월, 5년=54개월 (재약정 가능 시점 기준)
-            const monthlySupport = Math.round(totalVoucher / pendingMonths); // 월 펜딩(지원금 월할액)
-            const effectiveUplusTotal = grandTotal - monthlySupport; // U+ 실질 체감 월 납부액
-            const rawGap = grandTotal - compPrice; // 단순 청구액 GAP
-            const finalGap = effectiveUplusTotal - compPrice; // 펜딩 적용 후 최종 월 요금 GAP
+            const contractMonths = contract === '3' ? 36 : 60;
+            const pendingMonths = contract === '3' ? 36 : 54; // 3년 36개월 / 5년 54개월 펜딩
+            const roadmapMonths = contract === '3' ? 40 : 60; // 3년 약정은 37개월 셋탑할인 확인용으로 40개월까지 표시
 
-            // 약정 경과 후 추가 할인 금액 (VAT 포함 기준)
-            const recontractInternetDiscount = internetQty * 6600; // 31개월 차~ 재약정 시 인터넷 회선당 6,600원 할인
-            const settopDiscount = tvTotal * 2200;                 // 37개월 차~ 셋탑박스 회선당 2,200원 할인
+            const monthlySupport = Math.round(totalVoucher / pendingMonths);
+            const effectivePrice = grandTotal - monthlySupport;
+            const simpleGap = grandTotal - compPrice;
+            const effectiveGap = effectivePrice - compPrice;
 
-            const pendingBadgeEl = document.getElementById('sim-pendingBadge');
-            if (pendingBadgeEl) pendingBadgeEl.innerText = `재약정 ${pendingMonths}개월 펜딩`;
+            // 추가 할인 (31개월 차 재약정 인터넷 회선당 6,600원 / 37개월 차 셋탑 회선당 2,200원)
+            const recontractInternetDiscount = internetQty * 6600;
+            const settopDiscount = tvTotal * 2200;
 
-            const compLabelEl = document.getElementById('sim-compLabel');
-            if (compLabelEl) compLabelEl.innerText = `${compCarrier} 기존 요금`;
+            // 비교 보드 UI 업데이트
+            document.getElementById('sim-pendingBadge').innerText = `약정 ${pendingMonths}개월 펜딩`;
+            document.getElementById('sim-compLabel').innerText = `${compCarrier} 기존 요금`;
+            document.getElementById('sim-compDisplay').innerText = compPrice.toLocaleString();
+            document.getElementById('sim-uplusBilledDisplay').innerText = grandTotal.toLocaleString();
 
-            const boardCompPriceEl = document.getElementById('sim-boardCompPrice');
-            if (boardCompPriceEl) boardCompPriceEl.innerText = compPrice.toLocaleString();
-
-            const boardUplusPriceEl = document.getElementById('sim-boardUplusPrice');
-            if (boardUplusPriceEl) boardUplusPriceEl.innerText = grandTotal.toLocaleString();
-
-            const boardRawGapEl = document.getElementById('sim-boardRawGap');
-            if (boardRawGapEl) {
-                const sign = rawGap > 0 ? '+' : '';
-                boardRawGapEl.innerText = `단순차 ${sign}${rawGap.toLocaleString()}원`;
+            const simpleGapEl = document.getElementById('sim-simpleGapText');
+            if (simpleGap <= 0) {
+                simpleGapEl.innerText = `단순차 ${Math.abs(simpleGap).toLocaleString()}원 절감`;
+                simpleGapEl.className = 'text-[7.5px] sm:text-[8px] font-bold text-blue-600';
+            } else {
+                simpleGapEl.innerText = `단순차 +${simpleGap.toLocaleString()}원`;
+                simpleGapEl.className = 'text-[7.5px] sm:text-[8px] font-bold text-amber-600';
             }
 
-            const boardEffectivePriceEl = document.getElementById('sim-boardEffectivePrice');
-            if (boardEffectivePriceEl) boardEffectivePriceEl.innerText = effectiveUplusTotal.toLocaleString();
+            document.getElementById('sim-effectiveDisplay').innerText = effectivePrice.toLocaleString();
+            document.getElementById('sim-pendingPerMonthBadge').innerText = `-${monthlySupport.toLocaleString()}원/월 펜딩`;
 
-            const boardMonthlySupportEl = document.getElementById('sim-boardMonthlySupport');
-            if (boardMonthlySupportEl) boardMonthlySupportEl.innerText = `-${monthlySupport.toLocaleString()}원/월 펜딩`;
+            const voucherManwon = (totalVoucher / 10000).toLocaleString();
+            document.getElementById('sim-pendingFormula').innerText = `${voucherManwon}만원 ÷ ${pendingMonths}개월`;
+            document.getElementById('sim-monthlySupportText').innerText = monthlySupport.toLocaleString();
 
-            const pendingFormulaEl = document.getElementById('sim-pendingFormula');
-            if (pendingFormulaEl) pendingFormulaEl.innerText = `${(totalVoucher / 10000).toLocaleString()}만원 ÷ ${pendingMonths}개월`;
-
-            const monthlySupportTextEl = document.getElementById('sim-monthlySupportText');
-            if (monthlySupportTextEl) monthlySupportTextEl.innerText = monthlySupport.toLocaleString();
-
-            const finalGapAmountEl = document.getElementById('sim-finalGapAmount');
-            const finalGapDescEl = document.getElementById('sim-finalGapDesc');
-            if (finalGapAmountEl && finalGapDescEl) {
-                if (finalGap <= 0) {
-                    finalGapAmountEl.className = "text-sm md:text-base font-black text-blue-600";
-                    finalGapAmountEl.innerText = `${Math.abs(finalGap).toLocaleString()}원 절감`;
-                    finalGapDescEl.innerText = `${compCarrier} 기존 대비 매월 이득`;
-                } else {
-                    finalGapAmountEl.className = "text-sm md:text-base font-black text-uplus";
-                    finalGapAmountEl.innerText = `+${finalGap.toLocaleString()}원 차이`;
-                    finalGapDescEl.innerText = `지원금 펜딩 후 실제 월 추가부담`;
-                }
+            const finalGapEl = document.getElementById('sim-finalGapDisplay');
+            const finalGapSubEl = document.getElementById('sim-finalGapSub');
+            if (effectiveGap <= 0) {
+                finalGapEl.innerText = `${Math.abs(effectiveGap).toLocaleString()}원 절감`;
+                finalGapEl.className = 'text-xs sm:text-sm font-black text-blue-600';
+                finalGapSubEl.innerText = `지원금 펜딩 반영 시 ${compCarrier} 대비 매월 절감`;
+            } else {
+                finalGapEl.innerText = `+${effectiveGap.toLocaleString()}원 차이`;
+                finalGapEl.className = 'text-xs sm:text-sm font-black text-uplus';
+                finalGapSubEl.innerText = `지원금 펜딩 후 실제 월 추가부담`;
             }
 
-            // 추가 할인 로드맵 카드 업데이트
-            const recontractDetailEl = document.getElementById('sim-recontractDetail');
-            if (recontractDetailEl) recontractDetailEl.innerText = `회선당 6,600원 × ${internetQty}회선`;
-            const recontractDiscountEl = document.getElementById('sim-recontractDiscount');
-            if (recontractDiscountEl) recontractDiscountEl.innerText = `-${recontractInternetDiscount.toLocaleString()}원/월`;
+            // 약정 경과 후 추가 요금 할인 카드 업데이트
+            document.getElementById('sim-recontractDesc').innerText = `회선당 6,600원 × ${internetQty}회선`;
+            document.getElementById('sim-recontractDiscount').innerText = `-${recontractInternetDiscount.toLocaleString()}원/월`;
+            document.getElementById('sim-settopDesc').innerText = `회선당 2,200원 × ${tvTotal}회선`;
+            document.getElementById('sim-settopDiscount').innerText = `-${settopDiscount.toLocaleString()}원/월`;
 
-            const settopDetailEl = document.getElementById('sim-settopDetail');
-            if (settopDetailEl) settopDetailEl.innerText = `회선당 2,200원 × ${tvTotal}회선`;
-            const settopDiscountEl = document.getElementById('sim-settopDiscount');
-            if (settopDiscountEl) settopDiscountEl.innerText = `-${settopDiscount.toLocaleString()}원/월`;
+            // 3년 약정 선택 시 셋탑할인 카드 테두리 강조
+            const settopCard = document.getElementById('sim-settopCard');
+            if (settopCard) {
+                settopCard.className = contract === '3'
+                    ? 'bg-blue-500/20 border border-sky-400/50 rounded-md px-2 py-1.5 flex justify-between items-center gap-1'
+                    : 'bg-white/10 rounded-md px-2 py-1.5 flex justify-between items-center gap-1';
+            }
 
-            // 3년 약정도 37개월 차 셋탑할인 구간을 확인할 수 있도록 로드맵은 40개월까지 표시
-            const roadmapMonths = contract === '3' ? 40 : contractMonths;
+            document.getElementById('sim-roadmapBtnLabel').innerText = `1~${roadmapMonths}개월 월별 상세 로드맵 자세히 보기`;
 
-            const roadmapBtnTextEl = document.getElementById('sim-roadmapBtnText');
-            if (roadmapBtnTextEl) roadmapBtnTextEl.innerText = `1~${roadmapMonths}개월 월별 상세 로드맵 자세히 보기`;
-
-            // 최신 상태 저장 (로드맵 팝업 렌더링용)
+            // 최신 상태 저장
             latestSimState = {
                 contract,
                 contractMonths,
-                roadmapMonths,
                 pendingMonths,
+                roadmapMonths,
                 internetType,
+                internetQty,
                 tvType,
                 tvTotal,
-                internetQty,
-                facilityType,
                 grandTotal,
                 totalVoucher,
                 monthlySupport,
                 compCarrier,
                 compPrice,
                 recontractInternetDiscount,
-                settopDiscount
+                settopDiscount,
+                hasExtraSupport
             };
         }
 
-        // 월별 상세 로드맵 팝업 열기 및 데이터 렌더링
+        // =========================================================================
+        // ★ [4. 월별 상세 로드맵 팝업 열기/닫기 및 렌더링] ★
+        // =========================================================================
         function openRoadmapModal() {
             if (!latestSimState) updateSimTable();
             renderRoadmapModal();
@@ -823,7 +903,6 @@
             }
         }
 
-        // 월별 상세 로드맵 팝업 닫기
         function closeRoadmapModal() {
             const modal = document.getElementById('roadmap-modal');
             if (modal) {
@@ -831,22 +910,16 @@
                 document.body.style.overflow = '';
             }
         }
-        // 1~40개월(3년 약정) 또는 1~60개월(5년 약정) 로드맵 상세 테이블 렌더링
+
         function renderRoadmapModal() {
             const s = latestSimState;
             if (!s) return;
 
             const totalDisplayMonths = s.roadmapMonths || (s.contract === '3' ? 40 : s.contractMonths);
             const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+
             document.getElementById('roadmap-headerTitle').innerText = `${s.contract}년 약정 (1~${totalDisplayMonths}개월) 요금 비교 로드맵`;
             document.getElementById('roadmap-dateBadge').innerText = docDateVal;
-
-            // 재약정 시기 추가 펜딩 산출 (3년: 회선당 15만원 ÷ 36개월 / 5년: 회선당 18만원 ÷ 60개월)
-            const recontractVoucherPerLine = s.contract === '3' ? 150000 : 180000;
-            const recontractDivideMonths = s.contract === '3' ? 36 : 60;
-            const recontractTotalVoucher = recontractVoucherPerLine * s.tvTotal;
-            const recontractMonthlyPending = Math.round(recontractTotalVoucher / recontractDivideMonths);
-            const recontractPendingStartMonth = s.pendingMonths + 1; // 3년: 31개월 차~, 5년: 55개월 차~
 
             // 조건 요약 배지
             document.getElementById('roadmap-metaBadges').innerHTML = `
@@ -854,651 +927,652 @@
                 <span class="bg-white/15 px-2 py-0.5 rounded">TV ${s.tvType} (${s.tvTotal}회선)</span>
                 <span class="bg-white/15 px-2 py-0.5 rounded">지원금 ${(s.totalVoucher / 10000).toLocaleString()}만원 (${s.pendingMonths}개월 펜딩)</span>
                 <span class="bg-white/15 px-2 py-0.5 rounded">${s.compCarrier} 기존 ${s.compPrice.toLocaleString()}원/월</span>
-                <span class="bg-emerald-500/80 px-2 py-0.5 rounded">재약정 펜딩 ${recontractVoucherPerLine / 10000}만원/회선 (÷${recontractDivideMonths}개월)</span>
             `;
 
-            // 구간별 요약 계산 (초기 펜딩은 1~30/54개월만 적용, 재약정 시기부터는 U+ 청구액에서 재약정 펜딩만 차감)
+            // 5년 약정은 55개월 차 재약정, 3년 약정은 기존 31개월 차 재약정 유지
+            const isFiveYear = s.contract === '5';
+            const recontractStartMonth = isFiveYear ? 55 : 31;
+
+            // 3단계 구간 요약 계산 (초기 지원금 펜딩: 3년 1~36개월 / 5년 1~54개월)
             const s1Billed = s.grandTotal;
             const s1Eff = s1Billed - s.monthlySupport;
             const s1Gap = s1Eff - s.compPrice;
 
-            const s2Billed = Math.max(0, s.grandTotal - s.recontractInternetDiscount);
-            const s2Eff = s.contract === '5'
-                ? (s2Billed - s.monthlySupport)
-                : (s2Billed - recontractMonthlyPending);
+            // 5년 약정: 1~36(초기) -> 37~54(셋탑할인) -> 55~60(재약정+셋탑, 펜딩종료)
+            // 3년 약정: 1~30(초기) -> 31~36(재약정) -> 37~40(셋탑할인, 펜딩종료)
+            const s2Billed = isFiveYear
+                ? Math.max(0, s.grandTotal - s.settopDiscount)
+                : Math.max(0, s.grandTotal - s.recontractInternetDiscount);
+            const s2Eff = s2Billed - s.monthlySupport;
             const s2Gap = s2Eff - s.compPrice;
 
             const s3Billed = Math.max(0, s.grandTotal - s.recontractInternetDiscount - s.settopDiscount);
-            const s3Eff = s.contract === '5'
-                ? (s3Billed - s.monthlySupport)
-                : (s3Billed - recontractMonthlyPending);
+            const s3Eff = s3Billed;
             const s3Gap = s3Eff - s.compPrice;
 
-            const s4Billed = s3Billed;
-            const s4Eff = s4Billed - recontractMonthlyPending;
-            const s4Gap = s4Eff - s.compPrice;
+            const formatGapShort = (gap) => gap <= 0
+                ? `${Math.abs(gap).toLocaleString()}원 절감`
+                : `+${gap.toLocaleString()}원 차이`;
 
-            const formatGapShort = (gap) => gap <= 0 ? `${Math.abs(gap).toLocaleString()}원 절감` : `+${gap.toLocaleString()}원 차이`;
-
-            const stagesGrid = document.getElementById('rm-sec-stages');
-            const stage4Card = document.getElementById('rm-stage4-card');
-            if (s.contract === '5') {
-                stagesGrid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-1.5 mb-2.5 sm:mb-3';
-                stage4Card.classList.remove('hidden');
-            } else {
-                stagesGrid.className = 'grid grid-cols-3 gap-1 sm:gap-1.5 mb-2.5 sm:mb-3';
-                stage4Card.classList.add('hidden');
-            }
-
+            document.getElementById('rm-stage1-label').innerText = isFiveYear ? '1~36개월 (초기)' : '1~30개월 (초기)';
             document.getElementById('rm-stage1-billed').innerText = s1Billed.toLocaleString();
             document.getElementById('rm-stage1-eff').innerText = s1Eff.toLocaleString();
             const s1GapEl = document.getElementById('rm-stage1-gap');
             s1GapEl.innerText = `${s.compCarrier}대비 ${formatGapShort(s1Gap)}`;
             s1GapEl.className = `text-[7.5px] sm:text-[8px] font-bold mt-0.5 ${s1Gap <= 0 ? 'text-blue-600' : 'text-uplus'}`;
 
-            document.getElementById('rm-stage2-label').innerText = s.contract === '3' ? '31~36개월 (재약정펜딩)' : '31~36개월 (재약정)';
+            // 구간 2/3 카드 색상 및 라벨을 할인 순서에 맞춰 동기화
+            const stage2Card = document.getElementById('rm-stage2-card');
+            const stage2Label = document.getElementById('rm-stage2-label');
+            const stage2EffWrap = document.getElementById('rm-stage2-effWrap');
+            const stage3Card = document.getElementById('rm-stage3-card');
+            const stage3Label = document.getElementById('rm-stage3-label');
+            const stage3EffWrap = document.getElementById('rm-stage3-effWrap');
+
+            if (isFiveYear) {
+                stage2Card.className = 'bg-sky-50/70 border border-sky-200 rounded-lg p-1.5 sm:p-2 text-center';
+                stage2Label.className = 'inline-block bg-blue-600 text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1';
+                stage2Label.innerText = '37~54개월 (셋탑할인)';
+                stage2EffWrap.className = 'text-[11px] sm:text-sm font-black text-blue-700 mt-0.5';
+
+                stage3Card.className = 'bg-pink-50/60 border border-pink-200 rounded-lg p-1.5 sm:p-2 text-center';
+                stage3Label.className = 'inline-block bg-uplus text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1';
+                stage3Label.innerText = '55~60개월 (재약정)';
+                stage3EffWrap.className = 'text-[11px] sm:text-sm font-black text-uplus mt-0.5';
+            } else {
+                stage2Card.className = 'bg-pink-50/60 border border-pink-200 rounded-lg p-1.5 sm:p-2 text-center';
+                stage2Label.className = 'inline-block bg-uplus text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1';
+                stage2Label.innerText = '31~36개월 (재약정)';
+                stage2EffWrap.className = 'text-[11px] sm:text-sm font-black text-uplus mt-0.5';
+
+                stage3Card.className = 'bg-sky-50/70 border border-sky-200 rounded-lg p-1.5 sm:p-2 text-center';
+                stage3Label.className = 'inline-block bg-blue-600 text-white text-[7.5px] sm:text-[8px] font-black px-1 sm:px-1.5 py-0.5 rounded mb-1';
+                stage3Label.innerText = '37~40개월 (셋탑할인)';
+                stage3EffWrap.className = 'text-[11px] sm:text-sm font-black text-blue-700 mt-0.5';
+            }
+
             document.getElementById('rm-stage2-billed').innerText = s2Billed.toLocaleString();
             document.getElementById('rm-stage2-eff').innerText = s2Eff.toLocaleString();
             const s2GapEl = document.getElementById('rm-stage2-gap');
             s2GapEl.innerText = `${s.compCarrier}대비 ${formatGapShort(s2Gap)}`;
             s2GapEl.className = `text-[7.5px] sm:text-[8px] font-bold mt-0.5 ${s2Gap <= 0 ? 'text-blue-600' : 'text-uplus'}`;
 
-            document.getElementById('rm-stage3-label').innerText = s.contract === '5' ? '37~54개월 (셋탑할인)' : '37~40개월 (셋탑할인)';
             document.getElementById('rm-stage3-billed').innerText = s3Billed.toLocaleString();
             document.getElementById('rm-stage3-eff').innerText = s3Eff.toLocaleString();
             const s3GapEl = document.getElementById('rm-stage3-gap');
             s3GapEl.innerText = `${s.compCarrier}대비 ${formatGapShort(s3Gap)}`;
             s3GapEl.className = `text-[7.5px] sm:text-[8px] font-bold mt-0.5 ${s3Gap <= 0 ? 'text-blue-600' : 'text-uplus'}`;
 
-            document.getElementById('rm-stage4-label').innerText = '55~60개월 (재약정펜딩)';
-            document.getElementById('rm-stage4-billed').innerText = s4Billed.toLocaleString();
-            document.getElementById('rm-stage4-eff').innerText = s4Eff.toLocaleString();
-            const s4GapEl = document.getElementById('rm-stage4-gap');
-            s4GapEl.innerText = `${s.compCarrier}대비 ${formatGapShort(s4Gap)}`;
-            s4GapEl.className = `text-[7.5px] sm:text-[8px] font-bold mt-0.5 ${s4Gap <= 0 ? 'text-blue-600' : 'text-emerald-700'}`;
-
             // 기준 바 업데이트
             document.getElementById('rm-info-pending').innerText = `-${s.monthlySupport.toLocaleString()}원/월`;
             document.getElementById('rm-info-pendingPeriod').innerText = `1~${s.pendingMonths}개월 적용`;
+            document.getElementById('rm-info-recontractTitle').innerText = `${recontractStartMonth}개월 차 재약정`;
             document.getElementById('rm-info-recontract').innerText = `-${s.recontractInternetDiscount.toLocaleString()}원/월`;
             document.getElementById('rm-info-settop').innerText = `-${s.settopDiscount.toLocaleString()}원/월`;
-            document.getElementById('rm-info-recontractPendingTitle').innerText = `재약정 펜딩 (${recontractPendingStartMonth}개월~)`;
-            document.getElementById('rm-info-recontractPending').innerText = `-${recontractMonthlyPending.toLocaleString()}원/월`;
-            document.getElementById('rm-info-recontractPendingFormula').innerText = `${recontractVoucherPerLine / 10000}만×회선÷${recontractDivideMonths}개월`;
             document.getElementById('rm-th-comp').innerText = `${s.compCarrier} 기존`;
 
-            // 월별 행 생성 (1개월 ~ 40/60개월)
+            // 월별 행 생성 (1개월 ~ 40/60개월 전체)
             const tbody = document.getElementById('roadmap-tbody');
             let rowsHTML = '';
             let totalComp = 0;
             let totalBilled = 0;
-            let totalInitialPendingApplied = 0;
-            let totalRecontractPendingApplied = 0;
-            let recontractPendingMonthsCount = 0;
+            let totalPendingApplied = 0;
 
             for (let m = 1; m <= totalDisplayMonths; m++) {
-                const hasRecontract = m >= 31;
+                const hasRecontract = m >= recontractStartMonth;
                 const hasSettopDisc = m >= 37;
-                const hasInitialPending = m <= s.pendingMonths;
-                const hasRecontractPending = m >= recontractPendingStartMonth;
+                const hasPending = m <= s.pendingMonths;
 
                 const billed = Math.max(
                     0,
                     s.grandTotal - (hasRecontract ? s.recontractInternetDiscount : 0) - (hasSettopDisc ? s.settopDiscount : 0)
                 );
-                // 1~30/54개월은 초기 지원금 펜딩만, 재약정 시기(31/55개월~)부터는 중복 차감 없이 재약정 펜딩만 U+ 청구액에서 차감
-                const pendingAmt = hasInitialPending ? s.monthlySupport : recontractMonthlyPending;
+                const pendingAmt = hasPending ? s.monthlySupport : 0;
                 const effective = billed - pendingAmt;
                 const gap = effective - s.compPrice;
 
                 totalComp += s.compPrice;
                 totalBilled += billed;
-                if (hasInitialPending) {
-                    totalInitialPendingApplied += s.monthlySupport;
-                }
-                if (hasRecontractPending) {
-                    totalRecontractPendingApplied += recontractMonthlyPending;
-                    recontractPendingMonthsCount++;
-                }
+                totalPendingApplied += pendingAmt;
 
-                // 구간 변경 시점(31개월, 37개월, 55개월 재약정 펜딩 시작월) 강조 행 배경
-                let rowBg = m % 2 === 0 ? 'bg-slate-50/50' : 'bg-white';
-                if (m === 31) rowBg = 'bg-pink-50/80';
-                if (m === 37) rowBg = 'bg-sky-50/80';
-                if (s.contract === '5' && m === recontractPendingStartMonth) rowBg = 'bg-emerald-50/80';
+                // 구간 전환 시점(재약정 시작월, 37개월) 강조 행
+                let rowBg = m % 2 === 0 ? 'bg-slate-50/60' : 'bg-white';
+                if (m === 37) rowBg = 'bg-sky-50/90';
+                if (m === recontractStartMonth) rowBg = 'bg-pink-50/90';
 
-                // 혜택 배지 구성
-                let badges = '';
-                if (!hasRecontract && !hasSettopDisc) {
-                    badges = `<span class="inline-block bg-slate-100 text-slate-500 text-[7px] sm:text-[8px] font-bold px-1 sm:px-1.5 py-0.5 rounded">초기</span>`;
-                } else {
-                    if (hasRecontract) {
-                        badges += `<span class="inline-block bg-pink-100 text-uplus text-[7px] sm:text-[8px] font-bold px-1 py-0.5 rounded mr-0.5">재약정</span>`;
-                    }
-                    if (hasSettopDisc) {
-                        badges += `<span class="inline-block bg-sky-100 text-blue-700 text-[7px] sm:text-[8px] font-bold px-1 py-0.5 rounded">셋탑</span>`;
-                    }
+                // 월별 적용 혜택 배지 구성
+                const badges = [];
+                if (!hasRecontract && !hasSettopDisc && hasPending) {
+                    badges.push('<span class="inline-block bg-slate-100 text-slate-600 px-1 py-0.5 rounded text-[7.5px] sm:text-[8.5px] font-bold">초기</span>');
                 }
-                if (hasRecontractPending) {
-                    badges += `<span class="inline-block bg-emerald-100 text-emerald-700 text-[6.5px] sm:text-[7px] font-bold px-1 py-0.5 rounded ml-0.5">재약정펜딩</span>`;
+                if (hasRecontract) {
+                    badges.push('<span class="inline-block bg-pink-100 text-uplus px-1 py-0.5 rounded text-[7.5px] sm:text-[8.5px] font-black">재약정</span>');
+                }
+                if (hasSettopDisc) {
+                    badges.push('<span class="inline-block bg-sky-100 text-blue-700 px-1 py-0.5 rounded text-[7.5px] sm:text-[8.5px] font-black">셋탑할인</span>');
+                }
+                if (!hasPending) {
+                    badges.push('<span class="inline-block bg-amber-100 text-amber-700 px-1 py-0.5 rounded text-[7.5px] sm:text-[8.5px] font-bold">펜딩종료</span>');
                 }
 
                 const gapText = gap <= 0
-                    ? `<span class="text-blue-600 font-black">-${Math.abs(gap).toLocaleString()}</span>`
-                    : `<span class="text-uplus font-bold">+${gap.toLocaleString()}</span>`;
+                    ? `-${Math.abs(gap).toLocaleString()}`
+                    : `+${gap.toLocaleString()}`;
+                const gapColor = gap <= 0 ? 'text-blue-600' : 'text-uplus';
 
                 rowsHTML += `
                     <tr class="${rowBg}">
-                        <td class="px-1 sm:px-1.5 py-1.5 text-center font-bold text-slate-700 border-r border-slate-100 whitespace-nowrap">${m}개월</td>
-                        <td class="px-1 sm:px-1.5 py-1.5 text-center border-r border-slate-100 leading-tight">${badges}</td>
-                        <td class="px-1 sm:px-1.5 py-1.5 text-right text-slate-500 border-r border-slate-100 whitespace-nowrap">${s.compPrice.toLocaleString()}</td>
-                        <td class="px-1 sm:px-1.5 py-1.5 text-right font-medium text-slate-700 border-r border-slate-100 whitespace-nowrap">${billed.toLocaleString()}</td>
-                        <td class="px-1 sm:px-1.5 py-1.5 text-right font-black text-slate-900 border-r border-slate-100 whitespace-nowrap">${effective.toLocaleString()}</td>
-                        <td class="px-1 sm:px-1.5 py-1.5 text-right whitespace-nowrap">${gapText}</td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-center border-r border-slate-200 font-bold text-slate-700 whitespace-nowrap">${m}개월</td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-center border-r border-slate-200">
+                            <div class="flex flex-wrap justify-center gap-0.5">${badges.join('')}</div>
+                        </td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-right border-r border-slate-200 text-slate-500 whitespace-nowrap">${s.compPrice.toLocaleString()}</td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-right border-r border-slate-200 font-bold text-slate-700 whitespace-nowrap">${billed.toLocaleString()}</td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-right border-r border-slate-200 font-black text-slate-900 whitespace-nowrap">${effective.toLocaleString()}</td>
+                        <td class="px-1 sm:px-1.5 py-1.5 text-right font-black ${gapColor} whitespace-nowrap">${gapText}</td>
                     </tr>
                 `;
             }
+
             tbody.innerHTML = rowsHTML;
 
-            // 전체 기간 누적 요약 업데이트
-            const totalEffective = totalBilled - totalInitialPendingApplied - totalRecontractPendingApplied;
+            const totalEffective = totalBilled - totalPendingApplied;
             const totalGap = totalEffective - totalComp;
 
             document.getElementById('rm-total-title').innerText = `■ ${totalDisplayMonths}개월 전체 기간 누적 비교 요약`;
             document.getElementById('rm-total-compLabel').innerText = `${s.compCarrier} 기존 총 누적 납부액`;
             document.getElementById('rm-total-comp').innerText = `${totalComp.toLocaleString()}원`;
             document.getElementById('rm-total-billed').innerText = `${totalBilled.toLocaleString()}원`;
-            document.getElementById('rm-total-voucherLabel').innerText = `LG U+ 초기 지원금 펜딩 상계액 (1~${s.pendingMonths}개월)`;
-            document.getElementById('rm-total-voucher').innerText = `-${totalInitialPendingApplied.toLocaleString()}원`;
-            document.getElementById('rm-total-recontractVoucherLabel').innerText = `재약정 지원금 펜딩 상계액 (${recontractPendingStartMonth}~${totalDisplayMonths}개월, ${recontractPendingMonthsCount}개월분)`;
-            document.getElementById('rm-total-recontractVoucher').innerText = `-${totalRecontractPendingApplied.toLocaleString()}원`;
+            document.getElementById('rm-total-voucherLabel').innerText = `LG U+ 특전 지원금 총 상계액 (1~${s.pendingMonths}개월)`;
+            document.getElementById('rm-total-voucher').innerText = `-${totalPendingApplied.toLocaleString()}원`;
             document.getElementById('rm-total-effective').innerText = `${totalEffective.toLocaleString()}원`;
 
             const totalGapEl = document.getElementById('rm-total-gap');
             if (totalGap <= 0) {
+                totalGapEl.innerText = `${Math.abs(totalGap).toLocaleString()}원 절감`;
                 totalGapEl.className = 'font-black text-sm text-sky-300';
-                totalGapEl.innerText = `${Math.abs(totalGap).toLocaleString()}원 총 절감`;
             } else {
+                totalGapEl.innerText = `+${totalGap.toLocaleString()}원 차이`;
                 totalGapEl.className = 'font-black text-sm text-pink-300';
-                totalGapEl.innerText = `+${totalGap.toLocaleString()}원 누적 차이`;
+            }
+
+            // 하단 안내 문구도 약정별 재약정 시기에 맞춰 반영
+            const copyrightEl = document.getElementById('rm-sec-copyright');
+            if (copyrightEl) {
+                copyrightEl.innerText = isFiveYear
+                    ? '© LG Uplus Corp. 본 로드맵은 지원금 월할 펜딩(3년 36개월 / 5년 54개월), 37개월 차 셋탑박스 할인 및 55개월 차 재약정 인터넷 할인 기준 시뮬레이션입니다.'
+                    : '© LG Uplus Corp. 본 로드맵은 지원금 월할 펜딩(3년 36개월 / 5년 54개월), 31개월 차 재약정 인터넷 할인 및 37개월 차 셋탑박스 할인 기준 시뮬레이션입니다.';
             }
         }
 
-        // A4 표준 출력 비율(210mm × 297mm, 300 DPI급 초고화질) 상수
-        const A4_WIDTH = 2480;
-        const A4_HEIGHT = 3508;
-        const A4_MARGIN = 36; // 약 1.4% 최소 여백으로 화면 꽉 차게 출력
-        const A4_RENDER_WIDTH = 760;
-
-        // 비차단 저장 완료 토스트 표시
-        function showSaveToast(message) {
-            const toast = document.getElementById('save-toast');
-            if (!toast) return;
-            toast.innerText = message;
-            toast.classList.remove('hidden');
-            clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        // =========================================================================
+        // ★ [5. 초고화질 A4 이미지 캡처 및 합성 공통 유틸리티] ★
+        // =========================================================================
+        function normalizeBadgesForCapture(rootEl) {
+            rootEl.querySelectorAll('span').forEach(span => {
+                if (
+                    span.className &&
+                    typeof span.className === 'string' &&
+                    (span.className.includes('rounded') || span.className.includes('bg-'))
+                ) {
+                    const style = window.getComputedStyle(span);
+                    if (style.display === 'inline-block' || style.display === 'inline-flex') {
+                        span.style.display = 'inline-flex';
+                        span.style.alignItems = 'center';
+                        span.style.justifyContent = 'center';
+                        span.style.lineHeight = '1.2';
+                    }
+                }
+            });
         }
 
-        // 캡처된 캔버스를 정확한 A4(2480×3508, 300 DPI) 용지 비율 캔버스에 최소 여백으로 배치
-        function composeToA4Canvas(sourceCanvas, alignVertical = 'top') {
-            const a4Canvas = document.createElement('canvas');
-            a4Canvas.width = A4_WIDTH;
-            a4Canvas.height = A4_HEIGHT;
-            const ctx = a4Canvas.getContext('2d');
+        // 인쇄 출력 시 텍스트·구분선이 흐려지지 않도록 대비와 렌더링 선명도 보강
+        function enhancePrintSharpness(rootEl) {
+            rootEl.style.webkitFontSmoothing = 'antialiased';
+            rootEl.style.textRendering = 'geometricPrecision';
+            rootEl.style.boxShadow = 'none';
 
-            // 인쇄용 흰색 용지 배경
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, A4_WIDTH, A4_HEIGHT);
-
-            const maxW = A4_WIDTH - A4_MARGIN * 2;
-            const maxH = A4_HEIGHT - A4_MARGIN * 2;
-
-            const scale = Math.min(maxW / sourceCanvas.width, maxH / sourceCanvas.height);
-            const drawW = Math.round(sourceCanvas.width * scale);
-            const drawH = Math.round(sourceCanvas.height * scale);
-            const offsetX = Math.round((A4_WIDTH - drawW) / 2);
-            const offsetY = alignVertical === 'center'
-                ? Math.round((A4_HEIGHT - drawH) / 2)
-                : A4_MARGIN;
-
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(sourceCanvas, offsetX, offsetY, drawW, drawH);
-            return a4Canvas;
+            rootEl.querySelectorAll('*').forEach(el => {
+                if (!el.className || typeof el.className !== 'string') return;
+                const inDarkBox = !!el.closest('.bg-slate-800, .bg-slate-900, .bg-uplus');
+                if (!inDarkBox) {
+                    if (el.className.includes('text-slate-400')) {
+                        el.style.color = '#475569';
+                    } else if (el.className.includes('text-slate-500')) {
+                        el.style.color = '#334155';
+                    }
+                    if (el.className.includes('border-slate-100') || el.className.includes('border-slate-200')) {
+                        el.style.borderColor = '#cbd5e1';
+                    }
+                }
+            });
         }
 
-        // 콘텐츠가 A4 비율(1:1.414)에 가장 가깝게 채워지도록 오프스크린 렌더 폭을 자동 계산 (불필요한 상하/좌우 여백 제거)
-        function fitOffscreenWidthToA4(wrapper, minW = 520, maxW = 860) {
-            const targetRatio = (A4_HEIGHT - A4_MARGIN * 2) / (A4_WIDTH - A4_MARGIN * 2);
-            let bestW = A4_RENDER_WIDTH;
+        function fitOffscreenWidthToA4(wrapperEl, minW = 540, maxW = 820) {
+            let bestWidth = Math.round((minW + maxW) / 2);
             let bestDiff = Infinity;
 
-            for (let w = minW; w <= maxW; w += 16) {
-                wrapper.style.width = `${w}px`;
-                const h = wrapper.scrollHeight;
-                const ratio = h / w;
-                const diff = Math.abs(ratio - targetRatio);
+            for (let w = minW; w <= maxW; w += 20) {
+                wrapperEl.style.width = `${w}px`;
+                const h = wrapperEl.scrollHeight || wrapperEl.offsetHeight || 1;
+                const ratio = w / h;
+                const diff = Math.abs(ratio - A4_ASPECT_RATIO);
                 if (diff < bestDiff) {
                     bestDiff = diff;
-                    bestW = w;
+                    bestWidth = w;
                 }
             }
-            wrapper.style.width = `${bestW}px`;
-            return bestW;
+
+            wrapperEl.style.width = `${bestWidth}px`;
+            return bestWidth;
         }
 
-        // html2canvas 캡처 시 한글 배지 텍스트가 아래로 치우치지 않도록 수직 정렬 보정
-        function normalizeBadgesForCapture(root) {
-            root.querySelectorAll('span[class*="rounded"]').forEach(span => {
-                if (span.dataset.captureCheckbox === 'true') return;
-                span.style.lineHeight = '1.25';
-                span.style.paddingTop = '3px';
-                span.style.paddingBottom = '4px';
-                span.style.verticalAlign = 'middle';
-            });
-        }
-
-        // 복제된 오프스크린 DOM의 폼 요소(select/input/checkbox)를 깨짐 없는 정적 텍스트/배지로 변환
-        function syncFormValuesForClone(sourceRoot, cloneRoot) {
-            // 캡처 제외 요소 제거
-            cloneRoot.querySelectorAll('[data-html2canvas-ignore="true"]').forEach(el => el.remove());
-
-            const srcSelects = sourceRoot.querySelectorAll('select');
-            const clnSelects = cloneRoot.querySelectorAll('select');
-            srcSelects.forEach((srcSel, idx) => {
-                const clnSel = clnSelects[idx];
-                if (!clnSel) return;
-                if (srcSel.classList.contains('hidden')) {
-                    clnSel.remove();
-                    return;
+        // PNG 파일에 실제 인쇄 DPI(pHYs 청크) 메타데이터 삽입 (출력 시 A4 실사이즈 및 선명도 유지)
+        async function embedPngDpi(pngBlob, dpi) {
+            try {
+                const buffer = await pngBlob.arrayBuffer();
+                const bytes = new Uint8Array(buffer);
+                if (bytes.length < 33 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4E || bytes[3] !== 0x47) {
+                    return pngBlob;
                 }
-                const selectedText = srcSel.options[srcSel.selectedIndex]?.text || '';
-                const div = document.createElement('div');
-                div.className = clnSel.className.replace('sim-select', '').trim();
-                div.style.display = 'inline-flex';
-                div.style.alignItems = 'center';
-                div.style.lineHeight = '1.3';
-                div.style.minHeight = '26px';
-                div.style.paddingTop = '3px';
-                div.style.paddingBottom = '4px';
-                div.innerText = selectedText;
-                clnSel.parentNode.replaceChild(div, clnSel);
-            });
 
-            const srcInputs = sourceRoot.querySelectorAll('input');
-            const clnInputs = cloneRoot.querySelectorAll('input');
-            srcInputs.forEach((srcInp, idx) => {
-                const clnInp = clnInputs[idx];
-                if (!clnInp) return;
-                if (srcInp.classList.contains('hidden')) {
-                    clnInp.remove();
-                    return;
-                }
-                if (srcInp.type === 'checkbox') {
-                    const box = document.createElement('span');
-                    box.dataset.captureCheckbox = 'true';
-                    box.style.display = 'inline-flex';
-                    box.style.alignItems = 'center';
-                    box.style.justifyContent = 'center';
-                    box.style.width = '14px';
-                    box.style.height = '14px';
-                    box.style.borderRadius = '3px';
-                    box.style.flexShrink = '0';
-                    box.style.fontSize = '10px';
-                    box.style.fontWeight = '900';
-                    box.style.lineHeight = '1';
-                    if (srcInp.checked) {
-                        box.style.backgroundColor = '#E6007E';
-                        box.style.color = '#ffffff';
-                        box.style.border = '1px solid #E6007E';
-                        box.innerText = '✓';
-                    } else {
-                        box.style.backgroundColor = '#ffffff';
-                        box.style.border = '1px solid #cbd5e1';
+                const view = new DataView(buffer);
+                const ihdrDataLen = view.getUint32(8, false);
+                const insertPos = 8 + 4 + 4 + ihdrDataLen + 4;
+                if (insertPos > bytes.length) return pngBlob;
+
+                const ppm = Math.round(dpi / 0.0254);
+                const physChunk = new Uint8Array(21);
+                const physView = new DataView(physChunk.buffer);
+                physView.setUint32(0, 9, false);
+                physChunk[4] = 0x70; // 'p'
+                physChunk[5] = 0x48; // 'H'
+                physChunk[6] = 0x59; // 'Y'
+                physChunk[7] = 0x73; // 's'
+                physView.setUint32(8, ppm, false);
+                physView.setUint32(12, ppm, false);
+                physChunk[16] = 1; // meter
+
+                let crc = 0xFFFFFFFF;
+                for (let i = 4; i < 17; i++) {
+                    crc ^= physChunk[i];
+                    for (let j = 0; j < 8; j++) {
+                        crc = (crc >>> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
                     }
-                    clnInp.parentNode.replaceChild(box, clnInp);
-                } else if (srcInp.type === 'date') {
-                    const span = document.createElement('span');
-                    span.className = 'text-xs font-bold text-white inline-block';
-                    span.style.lineHeight = '1.3';
-                    span.innerText = srcInp.value ? srcInp.value.replace(/-/g, '.') : '';
-                    clnInp.parentNode.replaceChild(span, clnInp);
-                } else if (srcInp.id === 'sim-compPrice') {
-                    // 기존 월 납부액 입력창: 밑줄이 글자를 가리지 않도록 여백 및 기준선 보정
-                    const div = document.createElement('div');
-                    div.className = clnInp.className.replace(/border-b-2|border-uplus/g, '').trim();
-                    div.style.display = 'inline-block';
-                    div.style.textAlign = 'right';
-                    div.style.lineHeight = '1.35';
-                    div.style.padding = '2px 4px 5px 4px';
-                    div.style.borderBottom = '2px solid #E6007E';
-                    div.innerText = srcInp.value;
-                    clnInp.parentNode.replaceChild(div, clnInp);
-                } else {
-                    const div = document.createElement('div');
-                    div.className = clnInp.className;
-                    div.style.display = 'flex';
-                    div.style.alignItems = 'center';
-                    div.style.lineHeight = '1.3';
-                    div.style.minHeight = '26px';
-                    div.innerText = srcInp.value;
-                    clnInp.parentNode.replaceChild(div, clnInp);
                 }
-            });
+                physView.setUint32(17, (crc ^ 0xFFFFFFFF) >>> 0, false);
+
+                const out = new Uint8Array(bytes.length + physChunk.length);
+                out.set(bytes.subarray(0, insertPos), 0);
+                out.set(physChunk, insertPos);
+                out.set(bytes.subarray(insertPos), insertPos + physChunk.length);
+
+                return new Blob([out], { type: 'image/png' });
+            } catch (e) {
+                return pngBlob;
+            }
         }
 
-        // 오프스크린 요소를 뷰포트/모달 overflow 제약 없이 초고화질(300 DPI급)로 잘림 없이 캡처
-        async function captureOffscreenElement(wrapper, renderW) {
+        // 리샘플링 번짐 없이 최종 A4 출력 픽셀에 1:1 직렌더링 후 무손실 고DPI PNG Blob 반환
+        async function renderElementToA4Blob(element, renderWidth, verticalAlign = 'top', requestedSpec = getA4PrintSpec()) {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
             }
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-            const targetId = wrapper.id;
-            const estimatedH = Math.max(wrapper.scrollHeight, Math.ceil(wrapper.getBoundingClientRect().height));
-            // 목표 A4 해상도(2480px)에 맞춰 업스케일링 없이 선명하게 렌더되도록 배율 동적 산출
-            const dynamicScale = Math.min(3.8, Math.max(3.0, (A4_WIDTH - A4_MARGIN * 2) / renderW));
+            const renderWithSpec = async (spec) => {
+                const fullHeight = Math.ceil(element.scrollHeight || element.offsetHeight);
+                const availW = spec.width - spec.margin * 2;
+                const availH = spec.height - spec.margin * 2;
 
-            return html2canvas(wrapper, {
-                scale: dynamicScale,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                width: renderW,
-                windowWidth: renderW + 40,
-                windowHeight: Math.max(estimatedH + 600, 2400),
-                scrollX: 0,
-                scrollY: 0,
-                onclone: (clonedDoc) => {
-                    // 복제 문서의 overflow/높이 제한을 완전히 해제해 하단(30개월 등) 잘림 방지
-                    clonedDoc.documentElement.style.overflow = 'visible';
-                    clonedDoc.documentElement.style.height = 'auto';
-                    clonedDoc.documentElement.style.maxWidth = 'none';
-                    clonedDoc.documentElement.style.width = `${renderW + 40}px`;
+                // 최종 A4 인쇄 영역에 정확히 맞는 배율로 벡터 텍스트·도형을 직접 렌더링 (2차 축소/확대 번짐 제거)
+                const exactScale = Math.min((availW - 2) / renderWidth, (availH - 2) / fullHeight);
 
-                    clonedDoc.body.style.overflow = 'visible';
-                    clonedDoc.body.style.height = 'auto';
-                    clonedDoc.body.style.maxWidth = 'none';
-                    clonedDoc.body.style.width = `${renderW + 40}px`;
-                    clonedDoc.body.style.margin = '0';
-                    clonedDoc.body.style.padding = '0';
-
-                    const clonedWrapper = clonedDoc.getElementById(targetId);
-                    if (clonedWrapper) {
-                        Array.from(clonedDoc.body.children).forEach(child => {
-                            if (child !== clonedWrapper) {
-                                child.style.display = 'none';
-                            }
-                        });
-                        clonedWrapper.style.position = 'static';
-                        clonedWrapper.style.left = '0';
-                        clonedWrapper.style.top = '0';
-                        clonedWrapper.style.width = `${renderW}px`;
-                        clonedWrapper.style.height = 'auto';
-                        clonedWrapper.style.overflow = 'visible';
+                const rawCanvas = await html2canvas(element, {
+                    scale: exactScale,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    width: renderWidth,
+                    height: fullHeight,
+                    windowWidth: renderWidth + 80,
+                    windowHeight: fullHeight + 120,
+                    scrollX: 0,
+                    scrollY: 0,
+                    onclone: (clonedDoc) => {
+                        clonedDoc.documentElement.style.overflow = 'visible';
+                        clonedDoc.body.style.overflow = 'visible';
+                        clonedDoc.body.style.height = 'auto';
+                        const clonedEl = clonedDoc.getElementById(element.id);
+                        if (clonedEl) {
+                            clonedEl.style.width = `${renderWidth}px`;
+                            clonedEl.style.height = 'auto';
+                            clonedEl.style.maxHeight = 'none';
+                            clonedEl.style.overflow = 'visible';
+                        }
                     }
+                });
+
+                const a4Canvas = document.createElement('canvas');
+                a4Canvas.width = spec.width;
+                a4Canvas.height = spec.height;
+
+                const ctx = a4Canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, spec.width, spec.height);
+
+                if (rawCanvas.width <= availW && rawCanvas.height <= availH) {
+                    // 1:1 픽셀 그대로 복사하여 글자 외곽선 번짐을 원천 차단
+                    const drawX = Math.round((spec.width - rawCanvas.width) / 2);
+                    const drawY = verticalAlign === 'center'
+                        ? Math.round((spec.height - rawCanvas.height) / 2)
+                        : spec.margin;
+                    ctx.drawImage(rawCanvas, drawX, drawY);
+                } else {
+                    const fitScale = Math.min(availW / rawCanvas.width, availH / rawCanvas.height);
+                    const drawW = Math.round(rawCanvas.width * fitScale);
+                    const drawH = Math.round(rawCanvas.height * fitScale);
+                    const drawX = Math.round((spec.width - drawW) / 2);
+                    const drawY = verticalAlign === 'center'
+                        ? Math.round((spec.height - drawH) / 2)
+                        : spec.margin;
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(rawCanvas, drawX, drawY, drawW, drawH);
                 }
-            });
-        }
 
-        // 단일 또는 다중 A4 캔버스 이미지를 저장(모바일 공유 시트 / PC 파일 다운로드)
-        async function saveCanvasImages(items, shareTitle, toastMessage) {
-            const prepared = [];
-            for (const item of items) {
-                const uri = item.canvas.toDataURL('image/png', 1.0);
-                const blob = await (await fetch(uri)).blob();
-                const file = new File([blob], item.fileName, { type: 'image/png' });
-                prepared.push({ uri, file, fileName: item.fileName });
-            }
-
-            try {
-                const files = prepared.map(p => p.file);
-                if (navigator.canShare && navigator.canShare({ files })) {
-                    await navigator.share({ files, title: shareTitle });
-                    showSaveToast(toastMessage);
-                    return;
-                }
-            } catch (e) {
-                if (e && e.name === 'AbortError') return;
-                console.log('다운로드로 전환');
-            }
-
-            // 데스크톱 및 공유 미지원 환경: 순차 다운로드
-            for (let i = 0; i < prepared.length; i++) {
-                const link = document.createElement('a');
-                link.download = prepared[i].fileName;
-                link.href = prepared[i].uri;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                if (i < prepared.length - 1) {
-                    await new Promise(resolve => setTimeout(resolve, 350));
-                }
-            }
-            showSaveToast(toastMessage);
-        }
-
-        // A4 1장 출력을 위해 동일 조건이 반복되는 중간 개월은 생략(⋮) 행으로 요약하고 핵심 할인 전환 개월만 추출
-        function buildCondensedRoadmapRows(allRows, contract) {
-            const resultRows = [];
-
-            const pushMonth = (m) => {
-                const row = allRows[m - 1];
-                if (row) resultRows.push(row.cloneNode(true));
-            };
-
-            const pushEllipsis = (startM, endM, desc) => {
-                const count = endM - startM + 1;
-                if (count <= 0) return;
-                const tr = document.createElement('tr');
-                tr.dataset.ellipsisRow = 'true';
-                tr.style.backgroundColor = '#f8fafc';
-                tr.innerHTML = `
-                    <td style="text-align:center; font-weight:900; color:#94a3b8; border-right:1px solid #f1f5f9;">⋮</td>
-                    <td colspan="5" style="text-align:center; font-weight:700; color:#64748b; letter-spacing:-0.02em;">
-                        ··· ${startM}개월 ~ ${endM}개월 (${count}개월간 동일 요금 · ${desc}) ···
-                    </td>
-                `;
-                resultRows.push(tr);
-            };
-
-            // 1~30개월 (초기 구간)
-            pushMonth(1);
-            pushMonth(2);
-            pushMonth(3);
-            pushEllipsis(4, 29, '초기 구간');
-            pushMonth(30);
-
-            if (contract === '3') {
-                // 3년 약정: 31~36개월 (재약정 인터넷 할인 + 재약정 펜딩 구간)
-                pushMonth(31);
-                pushEllipsis(32, 34, '재약정 할인 · 재약정 펜딩 구간');
-                pushMonth(35);
-                pushMonth(36);
-
-                // 37~40개월 (37개월 차 셋탑박스 임대료 할인 추가 구간)
-                pushMonth(37);
-                pushMonth(38);
-                pushMonth(39);
-                pushMonth(40);
-            } else {
-                // 5년 약정: 31~36개월 (31개월 차 재약정 인터넷 할인 구간)
-                pushMonth(31);
-                pushEllipsis(32, 34, '재약정 인터넷 할인 구간');
-                pushMonth(35);
-                pushMonth(36);
-
-                // 37~54개월 (37개월 차 셋탑박스 임대료 할인 추가 구간)
-                pushMonth(37);
-                pushMonth(38);
-                pushEllipsis(39, 53, '재약정 + 셋탑 할인 구간');
-                pushMonth(54);
-
-                // 55~60개월 (55개월 차 재약정 지원금 펜딩 구간)
-                pushMonth(55);
-                pushEllipsis(56, 59, '재약정 지원금 펜딩 구간');
-                pushMonth(60);
-            }
-
-            return resultRows;
-        }
-
-        // 월별 상세 로드맵을 핵심 전환 구간 중심의 요약표로 구성하여 초고화질 A4 1장(2480×3508)에 딱 맞게 저장
-        async function captureAndSaveRoadmap(btn) {
-            const sourceEl = document.getElementById('roadmap-capture-area');
-            if (!sourceEl || !latestSimState) return;
-
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<span>초고화질 A4 1장 생성 중... ⏳</span>';
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.8';
-
-            const s = latestSimState;
-            const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
-            const condensedRows = buildCondensedRoadmapRows(allRows, s.contract);
-
-            const pageWrapper = document.createElement('div');
-            pageWrapper.id = `offscreen-roadmap-single-${Date.now()}`;
-            pageWrapper.style.position = 'absolute';
-            pageWrapper.style.top = '0';
-            pageWrapper.style.left = '-9999px';
-            pageWrapper.style.width = `${A4_RENDER_WIDTH}px`;
-            pageWrapper.style.backgroundColor = '#ffffff';
-            pageWrapper.style.zIndex = '-1';
-
-            const card = document.createElement('div');
-            card.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
-
-            // 1. 브랜드 헤더
-            card.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
-
-            const body = document.createElement('div');
-            body.style.padding = '12px 14px';
-
-            // 2. 구간별 핵심 변화 요약 카드 (1줄 3열/4열 고정)
-            const stagesClone = document.getElementById('rm-sec-stages').cloneNode(true);
-            stagesClone.style.display = 'grid';
-            stagesClone.style.gridTemplateColumns = s.contract === '5' ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))';
-            body.appendChild(stagesClone);
-
-            // 3. 할인 및 펜딩 적용 기준 바 (1줄 4열 고정)
-            const criteriaClone = document.getElementById('rm-sec-criteria').cloneNode(true);
-            criteriaClone.style.display = 'grid';
-            criteriaClone.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-            body.appendChild(criteriaClone);
-
-            // 4. 핵심 구간 요약 테이블 (1~3개월, ..., 30~31개월, ..., 35~36개월, 37개월~ 할인구간, 55개월~ 재약정펜딩)
-            const tableWrap = document.getElementById('rm-sec-table').cloneNode(true);
-            tableWrap.style.marginBottom = '10px';
-            const tbody = tableWrap.querySelector('tbody');
-            tbody.innerHTML = '';
-            condensedRows.forEach(r => tbody.appendChild(r));
-            body.appendChild(tableWrap);
-
-            // 5. 전체 기간 누적 비교 요약 + 하단 안내 문구
-            body.appendChild(document.getElementById('rm-sec-total').cloneNode(true));
-            body.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
-
-            card.appendChild(body);
-
-            // A4 1장에 보기 좋게 들어가도록 테이블 셀 폰트 및 행간 최적화
-            card.querySelectorAll('table th, table td').forEach(cell => {
-                const isEllipsis = cell.parentElement && cell.parentElement.dataset.ellipsisRow === 'true';
-                cell.style.fontSize = isEllipsis ? '10px' : '11px';
-                cell.style.lineHeight = '1.25';
-                cell.style.paddingTop = isEllipsis ? '3.5px' : '4.5px';
-                cell.style.paddingBottom = isEllipsis ? '3.5px' : '4.5px';
-                cell.style.paddingLeft = '8px';
-                cell.style.paddingRight = '8px';
-            });
-
-            normalizeBadgesForCapture(card);
-            pageWrapper.appendChild(card);
-            document.body.appendChild(pageWrapper);
-
-            try {
-                // 전체 콘텐츠 높이에 맞춰 A4 비율(1:1.414)에 딱 맞는 폭을 자동 산출
-                const optimalWidth = fitOffscreenWidthToA4(pageWrapper, 600, 840);
-                const rawCanvas = await captureOffscreenElement(pageWrapper, optimalWidth);
-                const a4Canvas = composeToA4Canvas(rawCanvas, 'center');
+                // 원본 캔버스 메모리 즉시 해제
                 rawCanvas.width = 0;
                 rawCanvas.height = 0;
 
+                const rawBlob = await new Promise((resolve, reject) => {
+                    a4Canvas.toBlob((blob) => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('PNG Blob 생성 실패'));
+                    }, 'image/png');
+                });
+
+                // A4 캔버스 메모리 즉시 해제
+                a4Canvas.width = 0;
+                a4Canvas.height = 0;
+
+                const dpiBlob = await embedPngDpi(rawBlob, spec.dpi);
+                return { blob: dpiBlob, dpi: spec.dpi };
+            };
+
+            try {
+                return await renderWithSpec(requestedSpec);
+            } catch (err) {
+                console.warn('최고해상도 렌더링 실패, 300 DPI 표준 규격으로 전환:', err);
+                return await renderWithSpec(A4_FALLBACK_SPEC);
+            }
+        }
+
+        async function saveBlobImages(items, shareTitle, successMsg) {
+            const files = items.map(item => new File([item.blob], item.fileName, { type: 'image/png' }));
+
+            // 모바일 환경 파일 공유 지원 시 우선 시도
+            if (navigator.canShare && navigator.canShare({ files })) {
+                try {
+                    await navigator.share({ files, title: shareTitle });
+                    showToast(successMsg);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            // Blob ObjectURL 기반 무손실 고속 다운로드
+            for (let i = 0; i < items.length; i++) {
+                const objectUrl = URL.createObjectURL(items[i].blob);
+                const link = document.createElement('a');
+                link.download = items[i].fileName;
+                link.href = objectUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+                if (i < items.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                }
+            }
+
+            showToast(successMsg);
+        }
+
+        // =========================================================================
+        // ★ [6. 견적서 초고화질 A4 1장 저장 함수] ★
+        // =========================================================================
+        async function captureAndSaveSim(btn) {
+            const sourceEl = document.getElementById('sim-capture-area');
+            if (!sourceEl) return;
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<span>인쇄용 초고화질 A4 견적서 생성 중... ⏳</span>';
+            btn.style.pointerEvents = 'none';
+            btn.style.opacity = '0.8';
+
+            const wrapper = document.createElement('div');
+            wrapper.id = `offscreen-sim-${Date.now()}`;
+            wrapper.style.position = 'absolute';
+            wrapper.style.top = '0';
+            wrapper.style.left = '-9999px';
+            wrapper.style.width = `${A4_RENDER_WIDTH}px`;
+            wrapper.style.backgroundColor = '#ffffff';
+            wrapper.style.zIndex = '-1';
+
+            try {
+                const clone = sourceEl.cloneNode(true);
+
+                // 옵션 설정 패널 및 팝업 열기 버튼 제거
+                const optionsPanel = clone.querySelector('#sim-options-panel');
+                if (optionsPanel) optionsPanel.remove();
+                const openRoadmapBtn = clone.querySelector('#sim-openRoadmapBtn');
+                if (openRoadmapBtn) openRoadmapBtn.remove();
+
+                // 발행일 input을 텍스트 span으로 치환
+                const dateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+                const clonedDateInput = clone.querySelector('#sim-docDate');
+                if (clonedDateInput) {
+                    const span = document.createElement('span');
+                    span.className = 'text-xs font-bold text-white inline-block';
+                    span.innerText = dateVal;
+                    clonedDateInput.replaceWith(span);
+                }
+
+                // 기존 통신사 select를 깔끔한 배지 span으로 치환
+                const compCarrier = document.getElementById('sim-compCarrier')?.value || 'KT';
+                const clonedCarrier = clone.querySelector('#sim-compCarrier');
+                if (clonedCarrier) {
+                    const span = document.createElement('span');
+                    span.className = 'bg-slate-100 border border-slate-200 rounded px-2 py-0.5 text-[11px] font-bold text-slate-700 inline-block';
+                    span.innerText = `${compCarrier} 기존`;
+                    clonedCarrier.replaceWith(span);
+                }
+
+                // 기존 월 납부액 input을 겹침 없는 텍스트 span으로 치환
+                const compPriceVal = document.getElementById('sim-compPrice')?.value || '0';
+                const clonedCompPrice = clone.querySelector('#sim-compPrice');
+                if (clonedCompPrice) {
+                    const span = document.createElement('span');
+                    span.className = 'font-black text-sm text-slate-900 inline-block pb-0.5 border-b-2 border-uplus/60 px-1';
+                    span.innerText = compPriceVal;
+                    clonedCompPrice.replaceWith(span);
+                }
+
+                normalizeBadgesForCapture(clone);
+                enhancePrintSharpness(clone);
+                wrapper.appendChild(clone);
+                document.body.appendChild(wrapper);
+
+                const optW = fitOffscreenWidthToA4(wrapper, 540, 760);
+                const result = await renderElementToA4Blob(wrapper, optW, 'center');
+
                 const dateInput = document.getElementById('sim-docDate');
                 const dateStr = dateInput ? dateInput.value.replace(/-/g, '') : 'date';
-                const fileNameBase = `LGUplus_${s.contract}년약정_상세로드맵_A4_${dateStr}`;
+                const fileNameBase = `LGUplus_멀티라인_견적서_A4_${dateStr}`;
 
-                await saveCanvasImages(
-                    [{ canvas: a4Canvas, fileName: `${fileNameBase}.png` }],
+                await saveBlobImages(
+                    [{ blob: result.blob, fileName: `${fileNameBase}.png` }],
                     fileNameBase,
-                    '로드맵 요약 초고화질 A4 이미지(1장) 저장 완료'
+                    `견적서 초고화질 A4 이미지 저장 완료 (${result.dpi} DPI)`
                 );
             } catch (error) {
-                console.error('로드맵 A4 이미지 저장 오류:', error);
+                console.error('견적서 A4 이미지 저장 오류:', error);
+                showToast('견적서 이미지 저장 중 오류가 발생했습니다.');
             } finally {
-                pageWrapper.remove();
+                wrapper.remove();
                 btn.innerHTML = originalHTML;
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
             }
         }
 
-        // 견적서 본문을 여백 최소화·초고화질 A4 1장(2480×3508) 규격으로 최적화하여 저장
-        async function captureAndSaveSim(btn) {
-            const sourceEl = document.getElementById('sim-capture-area');
-            if (!sourceEl) return;
+        // =========================================================================
+        // ★ [7. 월별 상세 로드맵 초고화질 A4 2장 분할 저장 함수] ★
+        // =========================================================================
+        async function captureAndSaveRoadmap(btn) {
+            const sourceEl = document.getElementById('roadmap-capture-area');
+            if (!sourceEl || !latestSimState) return;
 
             const originalHTML = btn.innerHTML;
-            btn.innerHTML = '초고화질 A4 견적서 생성 중... ⏳';
+            btn.innerHTML = '<span>인쇄용 초고화질 A4 2장 생성 중... ⏳</span>';
             btn.style.pointerEvents = 'none';
             btn.style.opacity = '0.8';
 
-            const pageWrapper = document.createElement('div');
-            pageWrapper.id = `offscreen-sim-a4-${Date.now()}`;
-            pageWrapper.style.position = 'absolute';
-            pageWrapper.style.top = '0';
-            pageWrapper.style.left = '-9999px';
-            pageWrapper.style.width = `${A4_RENDER_WIDTH}px`;
-            pageWrapper.style.backgroundColor = '#ffffff';
-            pageWrapper.style.zIndex = '-1';
+            const s = latestSimState;
+            const totalDisplayMonths = s.roadmapMonths || (s.contract === '3' ? 40 : s.contractMonths);
+            const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
+            const splitIndex = 30; // 1페이지: 1~30개월, 2페이지: 31개월~종료(40/60개월)
+            const page1Rows = allRows.slice(0, splitIndex);
+            const page2Rows = allRows.slice(splitIndex);
 
-            const clone = sourceEl.cloneNode(true);
-            clone.id = '';
-            clone.style.width = '100%';
-            clone.style.maxWidth = 'none';
+            const makePageWrapper = (pageNum) => {
+                const wrapper = document.createElement('div');
+                wrapper.id = `offscreen-roadmap-p${pageNum}-${Date.now()}`;
+                wrapper.style.position = 'absolute';
+                wrapper.style.top = '0';
+                wrapper.style.left = '-9999px';
+                wrapper.style.width = `${A4_RENDER_WIDTH}px`;
+                wrapper.style.backgroundColor = '#ffffff';
+                wrapper.style.zIndex = '-1';
+                return wrapper;
+            };
 
-            // 폼 요소 값을 정적 텍스트/배지로 변환 (인덱스 일치를 위해 옵션 영역 제거 전 실행)
-            syncFormValuesForClone(sourceEl, clone);
+            const styleTableForA4 = (cardEl) => {
+                cardEl.querySelectorAll('table th, table td').forEach(cell => {
+                    cell.style.fontSize = '10.5px';
+                    cell.style.lineHeight = '1.22';
+                    cell.style.paddingTop = '3.5px';
+                    cell.style.paddingBottom = '3.5px';
+                    cell.style.paddingLeft = '7px';
+                    cell.style.paddingRight = '7px';
+                });
+                normalizeBadgesForCapture(cardEl);
+                enhancePrintSharpness(cardEl);
+            };
 
-            // 고객 제출용 견적서 출력 시 상단 옵션 설정 영역은 제외
-            const optionSection = clone.querySelector('[data-html2canvas-ignore="false"]');
-            if (optionSection) optionSection.remove();
-
-            normalizeBadgesForCapture(clone);
-            pageWrapper.appendChild(clone);
-            document.body.appendChild(pageWrapper);
+            const page1Wrapper = makePageWrapper(1);
+            const page2Wrapper = makePageWrapper(2);
 
             try {
-                // 콘텐츠 높이에 맞춰 A4 비율(1:1.414)에 가장 적합한 폭 자동 산출
-                const optimalWidth = fitOffscreenWidthToA4(pageWrapper, 520, 840);
-                const rawCanvas = await captureOffscreenElement(pageWrapper, optimalWidth);
-                const a4Canvas = composeToA4Canvas(rawCanvas, 'center');
-                rawCanvas.width = 0;
-                rawCanvas.height = 0;
+                // ===== 1페이지 구성 (브랜드 헤더 + 3단 요약 + 기준 바 + 1~30개월) =====
+                const card1 = document.createElement('div');
+                card1.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
+                card1.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
+
+                const body1 = document.createElement('div');
+                body1.style.padding = '12px 14px';
+
+                const stagesClone = document.getElementById('rm-sec-stages').cloneNode(true);
+                stagesClone.style.display = 'grid';
+                stagesClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+                body1.appendChild(stagesClone);
+
+                const criteriaClone = document.getElementById('rm-sec-criteria').cloneNode(true);
+                criteriaClone.style.display = 'grid';
+                criteriaClone.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+                body1.appendChild(criteriaClone);
+
+                const tableWrap1 = document.getElementById('rm-sec-table').cloneNode(true);
+                tableWrap1.style.marginBottom = '8px';
+                const tbody1 = tableWrap1.querySelector('tbody');
+                tbody1.innerHTML = '';
+                page1Rows.forEach(r => tbody1.appendChild(r.cloneNode(true)));
+                body1.appendChild(tableWrap1);
+
+                const footer1 = document.createElement('div');
+                footer1.className = 'text-right text-[10px] font-bold text-slate-400 pt-1';
+                footer1.innerText = `LG Uplus 요금 비교 로드맵 (1~30개월)  |  1 / 2 페이지`;
+                body1.appendChild(footer1);
+
+                card1.appendChild(body1);
+                styleTableForA4(card1);
+                page1Wrapper.appendChild(card1);
+                document.body.appendChild(page1Wrapper);
+
+                // ===== 2페이지 구성 (연속 헤더 + 31~40/60개월 + 전체 누적 요약 + 안내 문구) =====
+                const card2 = document.createElement('div');
+                card2.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden';
+
+                const miniHeader = document.createElement('div');
+                miniHeader.className = 'bg-uplus px-4 py-2.5 text-white flex justify-between items-center';
+                const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
+                miniHeader.innerHTML = `
+                    <div>
+                        <span class="text-[9px] font-bold uppercase tracking-widest text-pink-200 block">LG Uplus Business Roadmap (계속)</span>
+                        <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (31~${totalDisplayMonths}개월 및 누적 요약)</span>
+                    </div>
+                    <span class="bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
+                `;
+                card2.appendChild(miniHeader);
+
+                const body2 = document.createElement('div');
+                body2.style.padding = '12px 14px';
+
+                const tableWrap2 = document.getElementById('rm-sec-table').cloneNode(true);
+                tableWrap2.style.marginBottom = '10px';
+                const tbody2 = tableWrap2.querySelector('tbody');
+                tbody2.innerHTML = '';
+                page2Rows.forEach(r => tbody2.appendChild(r.cloneNode(true)));
+                body2.appendChild(tableWrap2);
+
+                body2.appendChild(document.getElementById('rm-sec-total').cloneNode(true));
+                body2.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
+
+                const footer2 = document.createElement('div');
+                footer2.className = 'text-right text-[10px] font-bold text-slate-400 pt-1.5';
+                footer2.innerText = `LG Uplus 요금 비교 로드맵 (31~${totalDisplayMonths}개월)  |  2 / 2 페이지`;
+                body2.appendChild(footer2);
+
+                card2.appendChild(body2);
+                styleTableForA4(card2);
+                page2Wrapper.appendChild(card2);
+                document.body.appendChild(page2Wrapper);
+
+                // 1페이지 & 2페이지 순차 1:1 초고화질 직렌더링 (페이지별 메모리 즉시 해제)
+                const optW1 = fitOffscreenWidthToA4(page1Wrapper, 660, 820);
+                const res1 = await renderElementToA4Blob(page1Wrapper, optW1, 'top');
+
+                const optW2 = fitOffscreenWidthToA4(page2Wrapper, 660, 820);
+                const res2 = await renderElementToA4Blob(page2Wrapper, optW2, 'top');
 
                 const dateInput = document.getElementById('sim-docDate');
                 const dateStr = dateInput ? dateInput.value.replace(/-/g, '') : 'date';
-                const fileNameBase = `LGUplus_멀티라인_견적서_A4_${dateStr}`;
+                const fileNameBase = `LGUplus_${s.contract}년약정_상세로드맵_A4_${dateStr}`;
 
-                await saveCanvasImages(
-                    [{ canvas: a4Canvas, fileName: `${fileNameBase}.png` }],
+                await saveBlobImages(
+                    [
+                        { blob: res1.blob, fileName: `${fileNameBase}_1페이지.png` },
+                        { blob: res2.blob, fileName: `${fileNameBase}_2페이지.png` }
+                    ],
                     fileNameBase,
-                    '견적서 초고화질 A4 이미지 저장 완료'
+                    `로드맵 전체 초고화질 A4 이미지(2장) 저장 완료 (${res1.dpi} DPI)`
                 );
             } catch (error) {
-                console.error('견적서 A4 이미지 저장 오류:', error);
+                console.error('로드맵 A4 2장 이미지 저장 오류:', error);
+                showToast('로드맵 이미지 저장 중 오류가 발생했습니다.');
             } finally {
-                pageWrapper.remove();
+                page1Wrapper.remove();
+                page2Wrapper.remove();
                 btn.innerHTML = originalHTML;
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
