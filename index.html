@@ -567,7 +567,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
                 </svg>
-                <span>이미지 저장 (PNG 3장)</span>
+                <span>이미지 저장 (총 3장)</span>
             </button>
         </div>
         <p class="text-[9.5px] text-slate-400 text-center mt-1.5">※ 종이 출력 시 <span class="text-uplus font-bold">PDF 저장 / 인쇄</span>를 이용하시면 글자 깨짐 없이 100% 벡터로 선명하게 인쇄됩니다.</p>
@@ -695,11 +695,11 @@
                     </svg>
                     <span>PDF 저장 / 인쇄 (A4 2장)</span>
                 </button>
-                <button type="button" id="roadmap-saveBtn" onclick="captureAndSaveRoadmap(this)" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md flex items-center justify-center gap-1 transition-all active:scale-95">
+                <button type="button" id="roadmap-saveBtn" onclick="captureAndSaveSim(this)" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md flex items-center justify-center gap-1 transition-all active:scale-95">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
                     </svg>
-                    <span>이미지 저장 (2장)</span>
+                    <span>이미지 저장 (총 3장)</span>
                 </button>
                 <button type="button" onclick="closeRoadmapModal()" class="px-3 sm:px-3.5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition-colors shrink-0">
                     닫기
@@ -1217,6 +1217,8 @@
             let rowsHTML = '';
             let totalComp = 0;
             let totalUplusBilled = 0;
+            let totalPendingApplied = 0;
+            let totalEffective = 0;
 
             for (let m = 1; m <= totalDisplayMonths; m++) {
                 const hasRecontract = m >= s.recontractStartMonth;
@@ -1232,114 +1234,127 @@
 
                 totalComp += s.compPrice;
                 totalUplusBilled += billed;
+                totalPendingApplied += (billed - effective);
+                totalEffective += effective;
 
-                // 구간/혜택 배지 구성
-                const badges = [];
+                let badges = '';
                 if (!hasRecontract && hasPending) {
-                    badges.push(`<span class="inline-block bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold">초기</span>`);
-                } else {
-                    if (hasRecontract) {
-                        badges.push(`<span class="inline-block bg-pink-100 text-uplus px-1 py-0.5 rounded text-[8px] sm:text-[8.5px] font-bold">재약정</span>`);
-                    }
-                    if (!hasPending) {
-                        badges.push(`<span class="inline-block bg-amber-100 text-amber-800 px-1 py-0.5 rounded text-[8px] sm:text-[8.5px] font-bold">펜딩종료</span>`);
-                    }
+                    badges += '<span class="inline-block bg-slate-100 text-slate-600 text-[8.5px] sm:text-[9.5px] font-bold px-1.5 py-0.5 rounded">초기</span>';
+                }
+                if (hasRecontract) {
+                    badges += '<span class="inline-block bg-uplus text-white text-[8.5px] sm:text-[9.5px] font-bold px-1.5 py-0.5 rounded">재약정</span>';
+                }
+                if (!hasPending) {
+                    badges += '<span class="inline-block bg-slate-200 text-slate-700 text-[8.5px] sm:text-[9.5px] font-bold px-1.5 py-0.5 rounded">펜딩종료</span>';
                 }
 
-                // 핵심 전환 시점 강조 스타일
-                const isMilestone = (m === s.recontractStartMonth || m === s.pendingMonths + 1);
-                const rowBg = isMilestone
-                    ? 'bg-pink-50/75 font-bold'
-                    : (m % 2 === 0 ? 'bg-slate-50/40' : 'bg-white');
+                let rowBg = 'bg-white';
+                if (m === s.recontractStartMonth) {
+                    rowBg = 'bg-pink-50/80';
+                } else if (m === s.pendingMonths + 1) {
+                    rowBg = 'bg-slate-50';
+                }
 
-                const gapColor = gap > 0 ? 'text-uplus' : (gap < 0 ? 'text-emerald-600' : 'text-slate-500');
-                const gapStr = gap > 0 ? `+${gap.toLocaleString()}` : gap.toLocaleString();
+                let gapStr = '0';
+                let gapClass = 'text-slate-500';
+                if (gap > 0) {
+                    gapStr = `+${gap.toLocaleString()}`;
+                    gapClass = 'text-uplus';
+                } else if (gap < 0) {
+                    gapStr = `-${Math.abs(gap).toLocaleString()}`;
+                    gapClass = 'text-emerald-600';
+                }
 
                 rowsHTML += `
                     <tr class="${rowBg}">
-                        <td class="px-1 py-1.5 text-center font-bold ${isMilestone ? 'text-uplus' : 'text-slate-700'} whitespace-nowrap">${m}개월</td>
-                        <td class="px-1 py-1.5 text-center"><div class="flex flex-wrap justify-center gap-0.5">${badges.join('')}</div></td>
+                        <td class="px-1 py-1.5 text-center font-bold text-slate-700 whitespace-nowrap">${m}개월</td>
+                        <td class="px-1 py-1.5 text-center">
+                            <div class="flex flex-wrap items-center justify-center gap-0.5">${badges}</div>
+                        </td>
                         <td class="px-1 py-1.5 text-right text-slate-500 whitespace-nowrap">${s.compPrice.toLocaleString()}</td>
                         <td class="px-1 py-1.5 text-right text-slate-700 font-medium whitespace-nowrap">${billed.toLocaleString()}</td>
-                        <td class="px-1 py-1.5 text-right text-slate-900 font-black whitespace-nowrap">${effective.toLocaleString()}</td>
-                        <td class="px-1.5 py-1.5 text-right font-bold ${gapColor} whitespace-nowrap">${gapStr}</td>
+                        <td class="px-1 py-1.5 text-right font-black text-slate-900 whitespace-nowrap">${effective.toLocaleString()}</td>
+                        <td class="px-1.5 py-1.5 text-right font-bold ${gapClass} whitespace-nowrap">${gapStr}</td>
                     </tr>
                 `;
             }
 
-            document.getElementById('roadmap-tbody').innerHTML = rowsHTML;
+            const roadmapTbody = document.getElementById('roadmap-tbody');
+            if (roadmapTbody) roadmapTbody.innerHTML = rowsHTML;
 
-            // 전체 기간 누적 요약 계산 (총 지원금 정액 상계 기준)
-            const totalPendingApplied = s.totalVoucher;
-            const totalEffective = Math.max(0, totalUplusBilled - totalPendingApplied);
+            // 전체 기간 누적 비교 요약 업데이트
             const totalGap = totalEffective - totalComp;
-
             document.getElementById('rm-total-title').innerText = `■ 전체 ${totalDisplayMonths}개월 누적 요금 비교 요약`;
-            document.getElementById('rm-total-compLabel').innerText = `${s.compCarrier} 기존 총 누적 납부액 (${totalDisplayMonths}개월)`;
+            document.getElementById('rm-total-compLabel').innerText = `${s.compCarrier} 기존 총 누적 납부액`;
             document.getElementById('rm-total-compVal').innerText = `${totalComp.toLocaleString()}원`;
             document.getElementById('rm-total-billedVal').innerText = `${totalUplusBilled.toLocaleString()}원`;
             document.getElementById('rm-total-pendingLabel').innerText = `지원금 총 상계액 (${s.pendingMonths}개월 펜딩)`;
             document.getElementById('rm-total-pendingVal').innerText = `-${totalPendingApplied.toLocaleString()}원`;
             document.getElementById('rm-total-effVal').innerText = `${totalEffective.toLocaleString()}원`;
-
             document.getElementById('rm-total-gapLabel').innerText = `전체 ${totalDisplayMonths}개월 최종 누적 차액 (GAP)`;
+
             const totalGapEl = document.getElementById('rm-total-gapVal');
-            if (totalGap > 0) {
-                totalGapEl.innerText = `+${totalGap.toLocaleString()}원 차이`;
-                totalGapEl.className = 'text-sm sm:text-base font-black text-pink-400';
-            } else if (totalGap < 0) {
-                totalGapEl.innerText = `-${Math.abs(totalGap).toLocaleString()}원 절감`;
-                totalGapEl.className = 'text-sm sm:text-base font-black text-emerald-400';
-            } else {
-                totalGapEl.innerText = '0원 (동일)';
-                totalGapEl.className = 'text-sm sm:text-base font-black text-slate-300';
+            if (totalGapEl) {
+                if (totalGap > 0) {
+                    totalGapEl.innerText = `+${totalGap.toLocaleString()}원 차이`;
+                    totalGapEl.className = 'text-sm sm:text-base font-black text-pink-400';
+                } else if (totalGap < 0) {
+                    totalGapEl.innerText = `-${Math.abs(totalGap).toLocaleString()}원 절감`;
+                    totalGapEl.className = 'text-sm sm:text-base font-black text-emerald-400';
+                } else {
+                    totalGapEl.innerText = '0원 (동일)';
+                    totalGapEl.className = 'text-sm sm:text-base font-black text-slate-300';
+                }
             }
 
-            document.getElementById('rm-footnote').innerText =
-                `※ 본 로드맵은 VAT 포함 기준이며, 지원금은 ${s.pendingMonths}개월 분할 펜딩(${s.pendingMonths + 1}개월 차부터 펜딩종료), 재약정 인터넷 할인은 ${s.recontractStartMonth}개월 차부터 적용됩니다.`;
+            const footnoteEl = document.getElementById('rm-footnote');
+            if (footnoteEl) {
+                footnoteEl.innerText = `※ 본 로드맵은 VAT 포함 기준이며, ${s.recontractStartMonth}개월 차부터 재약정 인터넷 할인(${s.recontractDiscount.toLocaleString()}원/월)이 적용되고 지원금 펜딩은 1~${s.pendingMonths}개월간 적용됩니다.`;
+            }
         }
 
         // =========================================================================
-        // ★ [5. 초고화질 A4 PNG 캡처 & DPI 메타데이터 삽입 유틸리티] ★
+        // ★ [5. 고화질 PNG 캡처 유틸리티 (기기별 최적 배율 및 DPI 메타데이터 삽입)] ★
         // =========================================================================
-        function getOptimalA4Profile() {
+        function getOptimalCaptureProfile() {
             const ua = navigator.userAgent || '';
-            const isIOS = /iP(hone|ad|od)/i.test(ua);
-            const isMobile = /Android|iP(hone|ad|od)|Mobile/i.test(ua);
-            if (isIOS) return { dpi: 350, width: 2894, height: 4093 };
-            if (isMobile) return { dpi: 400, width: 3308, height: 4678 };
-            return { dpi: 450, width: 3720, height: 5262 };
+            const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+
+            if (isIOS) {
+                return { dpi: 300, targetScale: 3.0, maxDim: 4096, maxArea: 16000000 };
+            }
+            if (isAndroid) {
+                return { dpi: 350, targetScale: 3.2, maxDim: 6000, maxArea: 28000000 };
+            }
+            return { dpi: 400, targetScale: 3.5, maxDim: 8192, maxArea: 48000000 };
         }
 
-        // PNG 바이너리에 물리 인쇄 DPI (pHYs 청크) 삽입
-        function injectPngDpi(pngBytes, dpi) {
-            const ppm = Math.round(dpi / 0.0254);
-            const crcTable = new Uint32Array(256);
-            for (let n = 0; n < 256; n++) {
-                let c = n;
-                for (let k = 0; k < 8; k++) {
-                    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        function computeCrc32(bytes) {
+            let crc = 0xffffffff;
+            for (let i = 0; i < bytes.length; i++) {
+                crc ^= bytes[i];
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
                 }
-                crcTable[n] = c >>> 0;
             }
-            const crc32 = (bytes) => {
-                let c = 0xffffffff;
-                for (let i = 0; i < bytes.length; i++) {
-                    c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-                }
-                return (c ^ 0xffffffff) >>> 0;
-            };
+            return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function injectPngDpiChunk(pngBytes, dpi) {
+            if (!pngBytes || pngBytes.length < 33) return pngBytes;
+            const pixelsPerMeter = Math.round(dpi / 0.0254);
 
             const chunk = new Uint8Array(21);
             const view = new DataView(chunk.buffer);
-            view.setUint32(0, 9); // length
+            view.setUint32(0, 9); // 데이터 길이 (9바이트)
             chunk[4] = 0x70; chunk[5] = 0x48; chunk[6] = 0x59; chunk[7] = 0x73; // 'pHYs'
-            view.setUint32(8, ppm);
-            view.setUint32(12, ppm);
-            chunk[16] = 1; // meter unit
-            view.setUint32(17, crc32(chunk.subarray(4, 17)));
+            view.setUint32(8, pixelsPerMeter);
+            view.setUint32(12, pixelsPerMeter);
+            chunk[16] = 1; // 단위: meter
+            const crc = computeCrc32(chunk.subarray(4, 17));
+            view.setUint32(17, crc);
 
-            // IHDR 청크 직후(바이트 33)에 삽입
             const output = new Uint8Array(pngBytes.length + chunk.length);
             output.set(pngBytes.subarray(0, 33), 0);
             output.set(chunk, 33);
@@ -1348,74 +1363,300 @@
         }
 
         async function canvasToHighResPngBlob(canvas, dpi) {
-            const rawBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-            if (!rawBlob) throw new Error('PNG 생성 실패');
+            const rawBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(blob => {
+                    if (blob) resolve(blob);
+                    else reject(new Error('PNG Blob 생성 실패'));
+                }, 'image/png');
+            });
+
             try {
-                const buf = new Uint8Array(await rawBlob.arrayBuffer());
-                const withDpi = injectPngDpi(buf, dpi);
-                return new Blob([withDpi], { type: 'image/png' });
+                const buffer = await rawBlob.arrayBuffer();
+                const enhancedBytes = injectPngDpiChunk(new Uint8Array(buffer), dpi || 300);
+                return new Blob([enhancedBytes], { type: 'image/png' });
             } catch (e) {
                 return rawBlob;
             }
         }
 
-        // 캡처 대상 요소의 대비 강화 및 배지 위치 보정
+        // 캡처 대상 요소의 글자 잘림(truncate)·박스 내 상하 치우침·배지 정렬 및 대비 보정
         function enhanceForCapture(rootEl) {
+            // 배경 명암에 따라 보조 텍스트 대비 보정 (다크 카드 내부는 밝게 유지)
             rootEl.querySelectorAll('.text-slate-400').forEach(el => {
-                el.style.color = '#475569';
+                if (el.closest('.bg-slate-900, .bg-slate-800, [class*="bg-slate-800"]')) {
+                    el.style.color = '#cbd5e1';
+                } else {
+                    el.style.color = '#475569';
+                }
             });
             rootEl.querySelectorAll('.border-slate-100, .border-slate-200').forEach(el => {
                 el.style.borderColor = '#cbd5e1';
             });
+
+            // html2canvas에서 overflow:hidden(.truncate)로 한글 상하단이 잘리는 현상 제거
+            rootEl.querySelectorAll('.truncate').forEach(el => {
+                el.classList.remove('truncate');
+                el.style.overflow = 'visible';
+                el.style.textOverflow = 'clip';
+                el.style.lineHeight = '1.32';
+            });
+
+            // 총 합계 요금 다크 카드 내부 수직 정렬 보정
+            const totalBox = rootEl.querySelector('.bg-slate-800.rounded-xl');
+            if (totalBox) {
+                const heading = totalBox.querySelector('h3');
+                if (heading) {
+                    heading.style.paddingBottom = '6px';
+                    heading.style.marginBottom = '6px';
+                    heading.style.lineHeight = '1.3';
+                }
+                const totalRow = totalBox.querySelector('.flex.justify-between.items-end');
+                if (totalRow) {
+                    totalRow.style.alignItems = 'center';
+                    totalRow.style.paddingTop = '2px';
+                    const numWrap = totalRow.querySelector('.leading-none');
+                    if (numWrap) {
+                        numWrap.style.display = 'inline-flex';
+                        numWrap.style.alignItems = 'baseline';
+                        numWrap.style.lineHeight = '1.15';
+                    }
+                }
+            }
+
+            // 기존 월 납부액 입력 카드 수직 중앙 정렬 보정
+            const existingRow = rootEl.querySelector('.bg-pink-50\\/40 > .bg-white.rounded-lg');
+            if (existingRow) {
+                existingRow.style.display = 'flex';
+                existingRow.style.alignItems = 'center';
+                existingRow.style.justifyContent = 'space-between';
+                existingRow.style.padding = '9px 11px';
+            }
+
+            // 3단 비교 카드(KT 기존 / U+ 청구 / U+ 실질 체감액) 금액·텍스트 정중앙 정렬 보정
+            rootEl.querySelectorAll('.bg-pink-50\\/40 .grid-cols-3 > div').forEach(card => {
+                card.style.display = 'flex';
+                card.style.flexDirection = 'column';
+                card.style.alignItems = 'center';
+                card.style.justifyContent = 'center';
+                card.style.gap = '5px';
+                card.style.padding = '10px 6px';
+                card.style.minHeight = '84px';
+
+                const midAmount = card.querySelector('.my-1');
+                if (midAmount) {
+                    midAmount.style.margin = '0';
+                    midAmount.style.lineHeight = '1.2';
+                    midAmount.style.display = 'inline-flex';
+                    midAmount.style.alignItems = 'baseline';
+                    midAmount.style.justifyContent = 'center';
+                }
+            });
+
+            // 3단 비교 카드 내 라벨·보조문구 잘림 방지
+            ['#comp-labelExisting', '#comp-rawGap'].forEach(sel => {
+                const el = rootEl.querySelector(sel);
+                if (el) {
+                    el.style.display = 'block';
+                    el.style.whiteSpace = 'nowrap';
+                    el.style.overflow = 'visible';
+                    el.style.lineHeight = '1.25';
+                }
+            });
+
+            const pendingChip = rootEl.querySelector('#comp-monthlyPendingBadge');
+            if (pendingChip) {
+                pendingChip.style.display = 'inline-flex';
+                pendingChip.style.alignItems = 'center';
+                pendingChip.style.justifyContent = 'center';
+                pendingChip.style.whiteSpace = 'nowrap';
+                pendingChip.style.overflow = 'visible';
+                pendingChip.style.lineHeight = '1.2';
+                pendingChip.style.padding = '3px 6px';
+                pendingChip.style.marginTop = '1px';
+            }
+
+            // 지원금 펜딩 산출 & 최종 월 요금 GAP 카드 정렬 보정
+            const gapCard = rootEl.querySelector('.border-pink-200\\/80');
+            if (gapCard) {
+                gapCard.style.padding = '10px 12px';
+                const formulaEl = gapCard.querySelector('#comp-pendingFormula');
+                if (formulaEl) {
+                    formulaEl.style.whiteSpace = 'normal';
+                    formulaEl.style.wordBreak = 'keep-all';
+                    formulaEl.style.lineHeight = '1.3';
+                    if (formulaEl.parentElement) {
+                        formulaEl.parentElement.style.display = 'flex';
+                        formulaEl.parentElement.style.alignItems = 'center';
+                        formulaEl.parentElement.style.flexWrap = 'wrap';
+                        formulaEl.parentElement.style.rowGap = '2px';
+                        formulaEl.parentElement.style.columnGap = '6px';
+                        formulaEl.parentElement.style.paddingBottom = '8px';
+                        formulaEl.parentElement.style.marginBottom = '8px';
+                    }
+                }
+                const bottomRow = gapCard.children[1];
+                if (bottomRow) {
+                    bottomRow.style.display = 'flex';
+                    bottomRow.style.alignItems = 'center';
+                    bottomRow.style.justifyContent = 'space-between';
+                    const rightCol = bottomRow.querySelector('.text-right');
+                    if (rightCol) {
+                        rightCol.style.display = 'flex';
+                        rightCol.style.flexDirection = 'column';
+                        rightCol.style.alignItems = 'flex-end';
+                        rightCol.style.justifyContent = 'center';
+                        rightCol.style.gap = '2px';
+                        rightCol.style.lineHeight = '1.25';
+                    }
+                }
+            }
+
+            // 약정 경과 후 추가 요금 할인 로드맵(55개월 차~, 61개월 차~) 박스 정중앙 정렬 보정
+            const roadmapDarkBox = rootEl.querySelector('.bg-pink-50\\/40 .bg-slate-900');
+            if (roadmapDarkBox) {
+                roadmapDarkBox.style.padding = '11px 12px';
+                const headerRow = roadmapDarkBox.children[0];
+                if (headerRow) {
+                    headerRow.style.display = 'flex';
+                    headerRow.style.alignItems = 'center';
+                    headerRow.style.justifyContent = 'space-between';
+                    headerRow.style.paddingBottom = '6px';
+                    headerRow.style.lineHeight = '1.3';
+                }
+                roadmapDarkBox.querySelectorAll('.bg-slate-800\\/90').forEach(item => {
+                    item.style.display = 'flex';
+                    item.style.alignItems = 'center';
+                    item.style.justifyContent = 'space-between';
+                    item.style.padding = '10px 12px';
+                    item.style.gap = '8px';
+
+                    const titleRow = item.querySelector('.flex.items-center');
+                    if (titleRow) {
+                        titleRow.style.display = 'flex';
+                        titleRow.style.alignItems = 'center';
+                        titleRow.style.gap = '6px';
+                        titleRow.style.lineHeight = '1.25';
+                    }
+                    const subDesc = item.querySelector('p');
+                    if (subDesc) {
+                        subDesc.style.marginTop = '4px';
+                        subDesc.style.lineHeight = '1.3';
+                        subDesc.style.color = '#cbd5e1';
+                    }
+                    const priceSpan = item.lastElementChild;
+                    if (priceSpan && priceSpan.tagName === 'SPAN') {
+                        priceSpan.style.display = 'inline-flex';
+                        priceSpan.style.alignItems = 'center';
+                        priceSpan.style.lineHeight = '1.2';
+                    }
+                });
+            }
+
+            // 로드맵 구간 요약 카드 수직 중앙 정렬 보정
+            rootEl.querySelectorAll('#rm-sec-stages > div').forEach(stageCard => {
+                stageCard.style.display = 'flex';
+                stageCard.style.flexDirection = 'column';
+                stageCard.style.alignItems = 'center';
+                stageCard.style.justifyContent = 'center';
+                stageCard.style.gap = '3px';
+                stageCard.style.padding = '10px 6px';
+            });
+
+            // 로드맵 할인·펜딩 기준 바 수직 중앙 정렬 보정
+            rootEl.querySelectorAll('#rm-sec-criteria > div').forEach(critCol => {
+                critCol.style.display = 'flex';
+                critCol.style.flexDirection = 'column';
+                critCol.style.alignItems = 'center';
+                critCol.style.justifyContent = 'center';
+                critCol.style.gap = '2px';
+                critCol.style.padding = '2px 4px';
+            });
+
+            // 배지(알약형 라벨) 텍스트 정중앙 정렬 보정
+            const badgeSelectors = [
+                '#comp-pendingBadge',
+                '#comp-recontractBadge',
+                '#roadmap-dateBadge',
+                '#roadmap-metaBadges > span',
+                '#rm-sec-stages span.inline-block',
+                '#roadmap-tbody span.inline-block',
+                '.bg-slate-800\\/90 span.inline-block',
+                '.capture-static-badge'
+            ];
+            rootEl.querySelectorAll(badgeSelectors.join(', ')).forEach(el => {
+                el.style.display = 'inline-flex';
+                el.style.alignItems = 'center';
+                el.style.justifyContent = 'center';
+                el.style.lineHeight = '1.2';
+                el.style.paddingTop = '3px';
+                el.style.paddingBottom = '3px';
+                el.style.verticalAlign = 'middle';
+                el.style.overflow = 'visible';
+            });
+
+            // 헤더 발행일 박스 정렬 보정
+            rootEl.querySelectorAll('.bg-black\\/15').forEach(el => {
+                el.style.display = 'inline-flex';
+                el.style.alignItems = 'center';
+                el.style.lineHeight = '1.2';
+                el.style.paddingTop = '4px';
+                el.style.paddingBottom = '4px';
+            });
+
+            // 타이트한 줄간격으로 숫자가 잘리지 않도록 여유 확보
+            rootEl.querySelectorAll('.leading-none').forEach(el => {
+                el.style.lineHeight = '1.2';
+            });
         }
 
-        // 오프스크린 요소를 A4 캔버스(1:1 직렌더링)로 합성
-        async function renderElementToA4Canvas(offscreenEl, profile) {
+        // 원본 크기 그대로 잘림 및 텍스트 수직 치우침 없이 모바일 최적화 고해상도 캔버스로 직렌더링
+        async function renderElementToCrispCanvas(wrapperEl, profile) {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
             }
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-            const marginPx = Math.round(profile.width * 0.025);
-            const innerW = profile.width - marginPx * 2;
-            const innerH = profile.height - marginPx * 2;
+            const rect = wrapperEl.getBoundingClientRect();
+            const srcW = Math.max(1, Math.ceil(Math.max(wrapperEl.scrollWidth, rect.width)));
+            const srcH = Math.max(1, Math.ceil(Math.max(wrapperEl.scrollHeight, rect.height)));
 
-            const rect = offscreenEl.getBoundingClientRect();
-            const srcW = Math.max(1, Math.ceil(rect.width));
-            const srcH = Math.max(1, Math.ceil(offscreenEl.scrollHeight || rect.height));
+            // 기기별 최대 캔버스 크기/면적 한계 내에서 최고 선명도 배율 계산
+            const maxByDim = Math.min(profile.maxDim / srcW, profile.maxDim / srcH);
+            const maxByArea = Math.sqrt(profile.maxArea / (srcW * srcH));
+            const safeScale = Math.max(1.5, Math.min(profile.targetScale, maxByDim, maxByArea));
 
-            // 1:1 픽셀 직렌더링을 위한 정확한 배율 계산
-            const targetScale = Math.min(innerW / srcW, innerH / srcH);
-            const safeScale = Math.max(1, Math.min(targetScale, 6));
+            // Tailwind Preflight의 img { display: block } 으로 인한 html2canvas 폰트 베이스라인 밀림(박스 내 글자 치우침) 해결
+            const baselineFixStyle = document.createElement('style');
+            baselineFixStyle.id = 'h2c-baseline-fix-temp';
+            baselineFixStyle.textContent = 'img { display: inline !important; vertical-align: baseline !important; }';
+            document.head.appendChild(baselineFixStyle);
 
-            const captured = await html2canvas(offscreenEl, {
-                scale: safeScale,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                width: srcW,
-                height: srcH,
-                windowWidth: srcW,
-                windowHeight: srcH,
-                scrollX: 0,
-                scrollY: 0
-            });
+            try {
+                return await html2canvas(wrapperEl, {
+                    scale: safeScale,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    width: srcW,
+                    height: srcH,
+                    windowWidth: Math.max(window.innerWidth, srcW),
+                    windowHeight: Math.max(window.innerHeight, srcH),
+                    scrollX: 0,
+                    scrollY: 0,
+                    onclone: (clonedDoc) => {
+                        // 모달 열림 상태의 body overflow:hidden으로 인한 하단 잘림 차단
+                        clonedDoc.documentElement.style.overflow = 'visible';
+                        clonedDoc.body.style.overflow = 'visible';
+                        clonedDoc.body.style.height = 'auto';
 
-            const a4Canvas = document.createElement('canvas');
-            a4Canvas.width = profile.width;
-            a4Canvas.height = profile.height;
-            const ctx = a4Canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, profile.width, profile.height);
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            const drawW = Math.min(innerW, captured.width);
-            const drawH = Math.min(innerH, captured.height);
-            const dx = Math.round((profile.width - drawW) / 2);
-            const dy = Math.round((profile.height - drawH) / 2);
-            ctx.drawImage(captured, 0, 0, captured.width, captured.height, dx, dy, drawW, drawH);
-
-            return a4Canvas;
+                        // 복제 문서에도 동일한 폰트 베이스라인 보정 적용
+                        const clonedFix = clonedDoc.createElement('style');
+                        clonedFix.textContent = 'img { display: inline !important; vertical-align: baseline !important; }';
+                        clonedDoc.head.appendChild(clonedFix);
+                    }
+                });
+            } finally {
+                baselineFixStyle.remove();
+            }
         }
 
         async function downloadOrShareBlobs(items) {
@@ -1426,7 +1667,8 @@
                     return;
                 }
             } catch (e) {
-                // 사용자 공유 취소 또는 미지원 시 다운로드로 진행
+                // 사용자가 공유 시트를 직접 취소한 경우 중복 다운로드 방지
+                if (e && e.name === 'AbortError') return;
             }
 
             for (const item of items) {
@@ -1438,31 +1680,54 @@
                 link.click();
                 document.body.removeChild(link);
                 setTimeout(() => URL.revokeObjectURL(url), 5000);
-                await new Promise(r => setTimeout(r, 250));
+                await new Promise(r => setTimeout(r, 400));
             }
         }
 
         // =========================================================================
-        // ★ [6. 견적서 + 로드맵 총 3장 이미지 저장 및 로드맵 카드 생성 유틸리티] ★
+        // ★ [6. 견적서 1장 + 상세 로드맵 2장 = 총 3장 이미지 저장 유틸리티] ★
         // =========================================================================
         function buildRoadmapCaptureWrappers(s, page1Num, page2Num, totalPages) {
             const totalDisplayMonths = s.roadmapMonths;
             const allRows = Array.from(document.querySelectorAll('#roadmap-tbody tr'));
-            const page1Rows = allRows.slice(0, 30);
-            const page2Rows = allRows.slice(30);
+            // 3년 약정(40개월)은 20/20개월, 5년 약정(60개월)은 30/30개월로 보기 좋게 균형 2분할
+            const splitIndex = totalDisplayMonths <= 40 ? 20 : 30;
+            const page1Rows = allRows.slice(0, splitIndex);
+            const page2Rows = allRows.slice(splitIndex);
 
+            // 592px(< 640px) 고정 폭으로 모바일/PC 브레이크포인트 불일치 및 하단 잘림 원천 차단
+            const wrapperCss = 'position:fixed; left:-99999px; top:0; width:592px; padding:16px; box-sizing:border-box; background:#ffffff; z-index:-1;';
             const page1Wrapper = document.createElement('div');
-            page1Wrapper.style.cssText = 'position:fixed; left:-99999px; top:0; width:760px; background:#ffffff; z-index:-1;';
+            page1Wrapper.style.cssText = wrapperCss;
             const page2Wrapper = document.createElement('div');
-            page2Wrapper.style.cssText = 'position:fixed; left:-99999px; top:0; width:760px; background:#ffffff; z-index:-1;';
+            page2Wrapper.style.cssText = wrapperCss;
 
-            // 로드맵 1페이지 (브랜드 헤더 + 요약 + 기준 바 + 1~30개월)
+            const styleRoadmapTable = (tableWrap) => {
+                const tbl = tableWrap.querySelector('table');
+                if (!tbl) return;
+                tbl.style.width = '100%';
+                tbl.querySelectorAll('th').forEach(th => {
+                    th.style.padding = '6px 4px';
+                    th.style.lineHeight = '1.28';
+                    th.style.verticalAlign = 'middle';
+                });
+                tbl.querySelectorAll('td').forEach(td => {
+                    td.style.padding = '5px 5px';
+                    td.style.lineHeight = '1.3';
+                    td.style.verticalAlign = 'middle';
+                });
+            };
+
+            // 로드맵 1페이지 (브랜드 헤더 + 요약 + 기준 바 + 전반부 개월)
             const card1 = document.createElement('div');
             card1.className = 'bg-white rounded-xl border border-slate-300 overflow-hidden';
+            card1.style.width = '560px';
+            card1.style.height = 'auto';
             card1.appendChild(document.getElementById('rm-sec-header').cloneNode(true));
 
             const body1 = document.createElement('div');
-            body1.className = 'p-3 space-y-2.5';
+            body1.className = 'p-3 space-y-2.5 bg-white';
+            body1.style.paddingBottom = '14px';
             body1.appendChild(document.getElementById('rm-sec-stages').cloneNode(true));
             body1.appendChild(document.getElementById('rm-sec-criteria').cloneNode(true));
 
@@ -1470,20 +1735,23 @@
             const tbody1 = tableWrap1.querySelector('tbody');
             tbody1.innerHTML = '';
             page1Rows.forEach(r => tbody1.appendChild(r.cloneNode(true)));
+            styleRoadmapTable(tableWrap1);
             body1.appendChild(tableWrap1);
 
             const footer1 = document.createElement('div');
-            footer1.className = 'text-right text-[10px] font-bold text-slate-500 pt-0.5';
-            footer1.innerText = `LG Uplus 요금 비교 로드맵 (1~30개월)  |  ${page1Num} / ${totalPages} 페이지`;
+            footer1.className = 'text-right text-[10px] font-bold text-slate-500 pt-1';
+            footer1.innerText = `LG Uplus 요금 비교 로드맵 (1~${splitIndex}개월)  |  ${page1Num} / ${totalPages} 페이지`;
             body1.appendChild(footer1);
 
             card1.appendChild(body1);
             enhanceForCapture(card1);
             page1Wrapper.appendChild(card1);
 
-            // 로드맵 2페이지 (연속 헤더 + 31개월~종료 + 전체 누적 요약)
+            // 로드맵 2페이지 (연속 헤더 + 후반부 개월 + 전체 누적 요약)
             const card2 = document.createElement('div');
             card2.className = 'bg-white rounded-xl border border-slate-300 overflow-hidden';
+            card2.style.width = '560px';
+            card2.style.height = 'auto';
 
             const docDateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
             const miniHeader = document.createElement('div');
@@ -1491,27 +1759,29 @@
             miniHeader.innerHTML = `
                 <div>
                     <span class="text-[9px] font-bold uppercase tracking-widest text-pink-200 block">LG Uplus Business Roadmap (계속)</span>
-                    <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (31~${totalDisplayMonths}개월 및 누적 요약)</span>
+                    <span class="text-sm font-black">${s.contract}년 약정 상세 로드맵 (${splitIndex + 1}~${totalDisplayMonths}개월 및 누적 요약)</span>
                 </div>
-                <span class="bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
+                <span class="capture-static-badge bg-black/20 px-2 py-0.5 rounded text-[10px] font-bold">${docDateVal}</span>
             `;
             card2.appendChild(miniHeader);
 
             const body2 = document.createElement('div');
-            body2.className = 'p-3 space-y-2.5';
+            body2.className = 'p-3 space-y-2.5 bg-white';
+            body2.style.paddingBottom = '14px';
 
             const tableWrap2 = document.getElementById('rm-sec-table').cloneNode(true);
             const tbody2 = tableWrap2.querySelector('tbody');
             tbody2.innerHTML = '';
             page2Rows.forEach(r => tbody2.appendChild(r.cloneNode(true)));
+            styleRoadmapTable(tableWrap2);
             body2.appendChild(tableWrap2);
 
             body2.appendChild(document.getElementById('rm-sec-total').cloneNode(true));
             body2.appendChild(document.getElementById('rm-sec-copyright').cloneNode(true));
 
             const footer2 = document.createElement('div');
-            footer2.className = 'text-right text-[10px] font-bold text-slate-500 pt-0.5';
-            footer2.innerText = `LG Uplus 요금 비교 로드맵 (31~${totalDisplayMonths}개월)  |  ${page2Num} / ${totalPages} 페이지`;
+            footer2.className = 'text-right text-[10px] font-bold text-slate-500 pt-1';
+            footer2.innerText = `LG Uplus 요금 비교 로드맵 (${splitIndex + 1}~${totalDisplayMonths}개월)  |  ${page2Num} / ${totalPages} 페이지`;
             body2.appendChild(footer2);
 
             card2.appendChild(body2);
@@ -1535,25 +1805,34 @@
             const s = latestSimState;
 
             const originalHTML = btn.innerHTML;
-            btn.innerHTML = '3장 생성 중... ⏳';
+            btn.innerHTML = '총 3장 생성 중... ⏳';
             btn.style.pointerEvents = 'none';
             btn.style.opacity = '0.8';
 
+            // 원본 견적서 폭(460px) + 균일 외곽 여백(16px) = 492px (< 640px, 브레이크포인트 불일치 방지)
             const host = document.createElement('div');
-            host.style.cssText = 'position:fixed; left:-99999px; top:0; width:640px; background:#ffffff; z-index:-1;';
+            host.style.cssText = 'position:fixed; left:-99999px; top:0; width:492px; padding:16px; box-sizing:border-box; background:#ffffff; z-index:-1;';
             document.body.appendChild(host);
 
             let roadmapWrappers = null;
 
             try {
-                // 1페이지: 견적서
+                // 1페이지: 견적서 원본 레이아웃 그대로 복제
                 const clone = sourceEl.cloneNode(true);
-                clone.style.width = '640px';
-                clone.style.maxWidth = 'none';
+                clone.removeAttribute('id');
+                clone.style.width = '460px';
+                clone.style.maxWidth = '460px';
+                clone.style.height = 'auto';
+                clone.style.maxHeight = 'none';
 
-                // 옵션 패널 및 로드맵 버튼 제거
+                // 옵션 패널 및 로드맵 팝업 버튼 제외
                 clone.querySelector('#sim-options-panel')?.remove();
                 clone.querySelector('#sim-openRoadmapBtn')?.remove();
+
+                // 하단 카드(61개월 차~ 셋탑료 할인 등)가 여유 있게 보이도록 하단 패딩 확보
+                if (clone.children[1]) {
+                    clone.children[1].style.paddingBottom = '16px';
+                }
 
                 // 입력 요소 -> 정적 텍스트 변환
                 const dateVal = document.getElementById('sim-docDate')?.value.replace(/-/g, '.') || '';
@@ -1561,6 +1840,7 @@
                 if (clonedDateInput) {
                     const span = document.createElement('span');
                     span.className = 'text-xs font-bold text-white inline-block';
+                    span.style.lineHeight = '1.2';
                     span.innerText = dateVal;
                     clonedDateInput.replaceWith(span);
                 }
@@ -1569,7 +1849,7 @@
                 const clonedCarrier = clone.querySelector('#sim-compCarrier');
                 if (clonedCarrier) {
                     const span = document.createElement('span');
-                    span.className = 'bg-slate-100 border border-slate-300 rounded px-2 py-0.5 text-xs font-bold text-slate-700 inline-block';
+                    span.className = 'capture-static-badge bg-slate-100 border border-slate-300 rounded px-2 py-0.5 text-[11px] font-bold text-slate-700 inline-block';
                     span.innerText = `${compCarrier} 기존`;
                     clonedCarrier.replaceWith(span);
                 }
@@ -1577,42 +1857,52 @@
                 const compPriceVal = document.getElementById('sim-compPrice')?.value || '0';
                 const clonedCompPrice = clone.querySelector('#sim-compPrice');
                 if (clonedCompPrice) {
+                    const priceContainer = clonedCompPrice.parentElement;
                     const span = document.createElement('span');
-                    span.className = 'font-black text-sm text-slate-900 inline-block border-b-2 border-uplus/70 pb-0.5 px-1';
+                    span.className = 'font-black text-sm text-slate-900 inline-block';
+                    span.style.lineHeight = '1.2';
                     span.innerText = compPriceVal;
                     clonedCompPrice.replaceWith(span);
+
+                    if (priceContainer) {
+                        priceContainer.style.display = 'inline-flex';
+                        priceContainer.style.alignItems = 'baseline';
+                        priceContainer.style.gap = '3px';
+                        priceContainer.style.borderBottom = '2px solid rgba(230, 0, 126, 0.7)';
+                        priceContainer.style.padding = '0 2px 2px 4px';
+                    }
                 }
 
                 enhanceForCapture(clone);
                 host.appendChild(clone);
 
-                // 2~3페이지: 상세 로드맵 2장
+                // 2~3페이지: 상세 로드맵 2장 균형 분할
                 roadmapWrappers = buildRoadmapCaptureWrappers(s, 2, 3, 3);
 
-                let profile = getOptimalA4Profile();
-                let a4CanvasSim, a4CanvasRm1, a4CanvasRm2;
+                let profile = getOptimalCaptureProfile();
+                let canvasSim, canvasRm1, canvasRm2;
                 try {
-                    a4CanvasSim = await renderElementToA4Canvas(clone, profile);
-                    a4CanvasRm1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
-                    a4CanvasRm2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                    canvasSim = await renderElementToCrispCanvas(host, profile);
+                    canvasRm1 = await renderElementToCrispCanvas(roadmapWrappers.page1Wrapper, profile);
+                    canvasRm2 = await renderElementToCrispCanvas(roadmapWrappers.page2Wrapper, profile);
                 } catch (e) {
-                    profile = { dpi: 300, width: 2480, height: 3508 };
-                    a4CanvasSim = await renderElementToA4Canvas(clone, profile);
-                    a4CanvasRm1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
-                    a4CanvasRm2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
+                    profile = { dpi: 250, targetScale: 2.0, maxDim: 3200, maxArea: 10000000 };
+                    canvasSim = await renderElementToCrispCanvas(host, profile);
+                    canvasRm1 = await renderElementToCrispCanvas(roadmapWrappers.page1Wrapper, profile);
+                    canvasRm2 = await renderElementToCrispCanvas(roadmapWrappers.page2Wrapper, profile);
                 }
 
-                const blobSim = await canvasToHighResPngBlob(a4CanvasSim, profile.dpi);
-                const blobRm1 = await canvasToHighResPngBlob(a4CanvasRm1, profile.dpi);
-                const blobRm2 = await canvasToHighResPngBlob(a4CanvasRm2, profile.dpi);
+                const blobSim = await canvasToHighResPngBlob(canvasSim, profile.dpi);
+                const blobRm1 = await canvasToHighResPngBlob(canvasRm1, profile.dpi);
+                const blobRm2 = await canvasToHighResPngBlob(canvasRm2, profile.dpi);
 
                 const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
                 await downloadOrShareBlobs([
-                    { blob: blobSim, fileName: `LGUplus_멀티라인_견적서_A4_${dateStr}_1페이지.png` },
+                    { blob: blobSim, fileName: `LGUplus_멀티라인_견적서_${dateStr}_1페이지.png` },
                     { blob: blobRm1, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_2페이지.png` },
                     { blob: blobRm2, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_3페이지.png` }
                 ]);
-                showToast(`견적서 + 로드맵 총 3장(${profile.dpi} DPI) 이미지가 저장되었습니다.`);
+                showToast('견적서 1장 + 상세 로드맵 2장(총 3장) 이미지가 저장되었습니다.');
             } catch (err) {
                 console.error('견적서 및 로드맵 캡처 오류:', err);
                 showToast('이미지 생성 중 오류가 발생했습니다. PDF 저장을 이용해 주세요.');
@@ -1629,50 +1919,10 @@
         }
 
         // =========================================================================
-        // ★ [7. 월별 상세 로드맵 A4 2장 분할 이미지 저장 함수] ★
+        // ★ [7. 로드맵 팝업 이미지 저장도 총 3장(견적서 1장 + 로드맵 2장)으로 통일] ★
         // =========================================================================
         async function captureAndSaveRoadmap(btn) {
-            if (!latestSimState) return;
-
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '2장 생성 중... ⏳';
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.8';
-
-            const s = latestSimState;
-            const roadmapWrappers = buildRoadmapCaptureWrappers(s, 1, 2, 2);
-
-            try {
-                let profile = getOptimalA4Profile();
-                let canvas1, canvas2;
-                try {
-                    canvas1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
-                    canvas2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
-                } catch (e) {
-                    profile = { dpi: 300, width: 2480, height: 3508 };
-                    canvas1 = await renderElementToA4Canvas(roadmapWrappers.card1, profile);
-                    canvas2 = await renderElementToA4Canvas(roadmapWrappers.card2, profile);
-                }
-
-                const blob1 = await canvasToHighResPngBlob(canvas1, profile.dpi);
-                const blob2 = await canvasToHighResPngBlob(canvas2, profile.dpi);
-
-                const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
-                await downloadOrShareBlobs([
-                    { blob: blob1, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_1페이지.png` },
-                    { blob: blob2, fileName: `LGUplus_${s.contract}년약정_상세로드맵_${dateStr}_2페이지.png` }
-                ]);
-                showToast(`로드맵 A4 2장(${profile.dpi} DPI) 이미지가 저장되었습니다.`);
-            } catch (err) {
-                console.error('로드맵 캡처 오류:', err);
-                showToast('로드맵 이미지 생성 중 오류가 발생했습니다. PDF 저장을 이용해 주세요.');
-            } finally {
-                roadmapWrappers.page1Wrapper.remove();
-                roadmapWrappers.page2Wrapper.remove();
-                btn.innerHTML = originalHTML;
-                btn.style.pointerEvents = 'auto';
-                btn.style.opacity = '1';
-            }
+            return captureAndSaveSim(btn);
         }
 
         // =========================================================================
