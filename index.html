@@ -64,7 +64,7 @@
 
         /* 인쇄 / 벡터 PDF 저장 전용 A4 스타일 (100% 벡터 텍스트·테두리 유지) */
         #print-root { display: none; }
-        /* 견적서 A4 1장 맞춤 인쇄 전용 컴팩트 규격 */
+        /* 견적서 A4 1장 맞춤 인쇄 전용 컴팩트 규격 (화면 폭 sm: 브레이크포인트 편차 제거) */
         .print-sim-compact {
             width: 100%;
             box-sizing: border-box;
@@ -73,43 +73,133 @@
             border-radius: 8px !important;
         }
         .print-sim-compact > .print-sim-card > div:first-child {
-            padding: 9px 14px !important;
+            padding: 8px 14px !important;
+        }
+        .print-sim-compact > .print-sim-card > div:first-child h1 {
+            font-size: 14px !important;
+            line-height: 1.1 !important;
+        }
+        .print-sim-compact > .print-sim-card > div:first-child p {
+            font-size: 9px !important;
+            margin-top: 2px !important;
         }
         .print-sim-compact > .print-sim-card > div:nth-child(2) {
-            padding: 10px 14px !important;
+            padding: 8px 14px 10px !important;
         }
-        .print-sim-compact table th,
+        .print-sim-compact h3 {
+            font-size: 11.5px !important;
+            line-height: 1.3 !important;
+        }
+        .print-sim-compact table th {
+            padding: 3.5px 4px !important;
+            font-size: 9.5px !important;
+            line-height: 1.2 !important;
+        }
         .print-sim-compact table td {
-            padding-top: 4px !important;
-            padding-bottom: 4px !important;
+            padding: 3px 5px !important;
+            font-size: 10px !important;
+            line-height: 1.2 !important;
+        }
+        .print-sim-compact table td .text-slate-500 {
+            font-size: 8.5px !important;
+            margin-top: 1px !important;
         }
         .print-sim-compact .border-y.mb-3 {
-            margin-bottom: 8px !important;
+            margin-bottom: 6px !important;
         }
         .print-sim-compact .flex.flex-col.gap-2\.5 {
-            gap: 7px !important;
+            gap: 6px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl {
+            padding: 7px 10px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl > p {
+            font-size: 10.5px !important;
+            padding-bottom: 3px !important;
+            margin-bottom: 4px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl ul {
+            font-size: 9.5px !important;
+            margin-bottom: 4px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl ul > li + li {
+            margin-top: 2px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl .border-t {
+            padding-top: 4px !important;
+        }
+        .print-sim-compact .bg-slate-50.rounded-xl .text-red-600.font-black {
+            font-size: 16px !important;
+            line-height: 1.15 !important;
         }
         .print-sim-compact .bg-slate-800 {
-            padding: 10px 14px !important;
+            padding: 8px 12px !important;
+        }
+        .print-sim-compact .bg-slate-800 h3 {
+            font-size: 10.5px !important;
+            padding-bottom: 3px !important;
+            margin-bottom: 4px !important;
+        }
+        .print-sim-compact .bg-slate-800 .border-b.border-white\/10 {
+            padding-bottom: 4px !important;
+            margin-bottom: 4px !important;
+        }
+        .print-sim-compact .bg-slate-800 .text-white.font-black {
+            font-size: 18px !important;
+            line-height: 1.1 !important;
         }
         .print-sim-compact .border-t-2.border-dashed {
-            margin-top: 8px !important;
-            padding-top: 8px !important;
+            margin-top: 7px !important;
+            padding-top: 7px !important;
+        }
+        .print-sim-compact .border-t-2.border-dashed > div:first-child {
+            margin-bottom: 5px !important;
         }
         .print-sim-compact .bg-pink-50\/40 {
-            padding: 9px 11px !important;
+            padding: 8px 10px !important;
         }
         .print-sim-compact .bg-pink-50\/40 > * + * {
-            margin-top: 6px !important;
-        }
-        .print-sim-compact .bg-slate-900 {
-            padding: 9px 11px !important;
-        }
-        .print-sim-compact .bg-slate-900 > * + * {
             margin-top: 5px !important;
         }
-        .print-sim-compact .bg-slate-800\/90 {
+        .print-sim-compact .bg-pink-50\/40 > .bg-white.px-2\.5 {
+            padding: 5px 10px !important;
+        }
+        .print-sim-compact .bg-pink-50\/40 .grid-cols-3 > div {
+            padding: 5px 6px !important;
+        }
+        .print-sim-compact .bg-pink-50\/40 .grid-cols-3 .my-1 {
+            margin-top: 2px !important;
+            margin-bottom: 2px !important;
+        }
+        .print-sim-compact .bg-pink-50\/40 .grid-cols-3 .font-black {
+            font-size: 12.5px !important;
+            line-height: 1.15 !important;
+        }
+        .print-sim-compact .bg-pink-50\/40 .border-pink-200\/80 {
             padding: 6px 10px !important;
+        }
+        .print-sim-compact .bg-pink-50\/40 .border-pink-200\/80 .pb-1\.5 {
+            padding-bottom: 4px !important;
+            margin-bottom: 4px !important;
+        }
+        .print-sim-compact .bg-slate-900 {
+            padding: 7px 10px !important;
+        }
+        .print-sim-compact .bg-slate-900 > * + * {
+            margin-top: 4px !important;
+        }
+        .print-sim-compact .bg-slate-900 > div:first-child {
+            padding-bottom: 3px !important;
+        }
+        .print-sim-compact .bg-slate-800\/90 {
+            padding: 5px 9px !important;
+        }
+        .print-sim-compact .bg-slate-800\/90 p {
+            font-size: 8.5px !important;
+            margin-top: 1px !important;
+        }
+        .print-sim-compact .bg-slate-800\/90 > span {
+            font-size: 12px !important;
         }
         @page {
             size: A4 portrait;
@@ -127,6 +217,24 @@
                 padding: 0 !important;
                 width: 100% !important;
                 height: auto !important;
+                overflow: visible !important;
+            }
+            .no-print-screen {
+                display: none !important;
+            }
+            #print-root {
+                display: block !important;
+                width: 100% !important;
+                background: #ffffff !important;
+            }
+            .print-a4-page {
+                width: 100% !important;
+                box-sizing: border-box !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            #print-root .print-sim-page {
+                width: 100% !important;
                 overflow: visible !important;
             }
             .no-print-screen {
@@ -1752,7 +1860,7 @@
 
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-            const maxSinglePageHeight = 965; // A4 세로 1장 안전 높이(여백 및 브라우저 확대 편차 고려)
+            const maxSinglePageHeight = 935; // A4 세로 1장 안전 높이(여백·머리글/바닥글·브라우저 편차 고려)
             const measuredHeight = Math.ceil(clone.scrollHeight || clone.getBoundingClientRect().height);
             if (measuredHeight > maxSinglePageHeight) {
                 const fitScale = Math.max(0.68, maxSinglePageHeight / measuredHeight);
@@ -1760,7 +1868,8 @@
                 clone.style.maxWidth = 'none';
                 clone.style.transformOrigin = 'top left';
                 clone.style.transform = `scale(${fitScale.toFixed(4)})`;
-                page.style.height = `${Math.ceil(measuredHeight * fitScale)}px`;
+                const adjustedHeight = Math.ceil((clone.scrollHeight || measuredHeight) * fitScale) + 6;
+                page.style.height = `${adjustedHeight}px`;
             }
 
             printRoot.appendChild(page);
