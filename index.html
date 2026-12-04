@@ -201,6 +201,82 @@
         .print-sim-compact .bg-slate-800\/90 > span {
             font-size: 12px !important;
         }
+        /* 공식 A4 견적서 양식 전용 스타일 */
+        .formal-a4-sheet {
+            width: 794px;
+            min-height: 1123px;
+            background: #ffffff;
+            color: #111111;
+            font-family: 'Noto Sans KR', sans-serif;
+            padding: 36px 40px 44px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .formal-rate-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 12.5px;
+            color: #111111;
+        }
+        .formal-rate-table th,
+        .formal-rate-table td {
+            border: 1px solid #8c8c8c;
+            padding: 6px 8px;
+            line-height: 1.35;
+            vertical-align: middle;
+        }
+        .formal-rate-table thead th {
+            background-color: #d9d9d9;
+            font-weight: 500;
+            text-align: center;
+            color: #111111;
+            padding: 7px 6px;
+        }
+        .formal-rate-table .col-qty-header {
+            border-top: 2px solid #000000 !important;
+            border-left: 2px solid #000000 !important;
+            border-right: 2px solid #000000 !important;
+            border-bottom: 1px solid #000000 !important;
+            font-weight: 600;
+        }
+        .formal-rate-table .col-qty-cell {
+            border-left: 2px solid #000000 !important;
+            border-right: 2px solid #000000 !important;
+            text-align: center;
+            font-weight: 500;
+        }
+        .formal-rate-table .col-qty-last {
+            border-bottom: 2px solid #000000 !important;
+        }
+        .formal-rate-table .group-cell {
+            border-top: 1.5px solid #000000 !important;
+            border-bottom: 1.5px solid #000000 !important;
+            border-left: 1.5px solid #000000 !important;
+            text-align: center;
+            font-weight: 500;
+            background: #ffffff;
+        }
+        .formal-rate-table .section-top-border td {
+            border-top: 1.5px solid #000000 !important;
+        }
+        .formal-rate-table .section-bottom-border td {
+            border-bottom: 1.5px solid #000000 !important;
+        }
+        .formal-rate-table .summary-row-sub td {
+            background-color: #d9d9d9;
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 6px 10px;
+            border: 1px solid #8c8c8c;
+        }
+        .formal-rate-table .summary-row-total td {
+            background-color: #d9d9d9;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 10px 10px;
+            border: 1px solid #8c8c8c;
+        }
         @page {
             size: A4 portrait;
             margin: 7mm;
@@ -269,6 +345,14 @@
                 font-size: 7.8pt !important;
                 line-height: 1.15 !important;
                 padding: 2.5px 6px !important;
+            }
+            #print-root .formal-a4-print-page {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 12px 14px !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                border: none !important;
             }
         }
     </style>
@@ -570,7 +654,186 @@
                 <span>이미지 저장 (총 3장)</span>
             </button>
         </div>
+        <!-- 공식 A4 견적서 팝업 버튼 -->
+        <button type="button" id="sim-openFormalBtn" onclick="openFormalEstimateModal()" class="w-full mt-2 bg-white hover:bg-pink-50 border-2 border-uplus text-uplus py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black shadow-sm tracking-tight flex items-center justify-center gap-1.5 transition-all active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>공식 A4 견적서 보기 (인쇄 / 저장)</span>
+        </button>
         <p class="text-[9.5px] text-slate-400 text-center mt-1.5">※ 종이 출력 시 <span class="text-uplus font-bold">PDF 저장 / 인쇄</span>를 이용하시면 글자 깨짐 없이 100% 벡터로 선명하게 인쇄됩니다.</p>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ★ [3. 공식 A4 견적서 팝업 모달 (시뮬레이터 실시간 연동)] ★ -->
+    <!-- ========================================================================= -->
+    <div id="formal-estimate-modal" class="no-print-screen hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3 md:p-4" onclick="if(event.target === this) closeFormalEstimateModal()">
+        <div class="bg-slate-100 rounded-2xl w-full max-w-[850px] max-h-[95vh] flex flex-col overflow-hidden shadow-2xl border border-slate-300">
+            <!-- 상단 수신처 / 담당자 빠른 수정 바 -->
+            <div class="bg-white border-b border-slate-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-1.5 h-4 bg-uplus rounded-full"></span>
+                    <span class="text-xs sm:text-sm font-black text-slate-800">공식 A4 견적서 미리보기</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <label class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                        <span class="font-bold text-slate-500">수신:</span>
+                        <input type="text" id="formal-input-recipient" value="호텔랑잠" oninput="syncFormalMetaFields()" class="w-20 sm:w-24 bg-transparent font-bold text-slate-900 outline-none">
+                    </label>
+                    <label class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                        <span class="font-bold text-slate-500">담당:</span>
+                        <input type="text" id="formal-input-manager" value="최경호" oninput="syncFormalMetaFields()" class="w-14 sm:w-16 bg-transparent font-bold text-slate-900 outline-none">
+                    </label>
+                    <label class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                        <span class="font-bold text-slate-500">연락처:</span>
+                        <input type="text" id="formal-input-phone" value="010 -8080-6802" oninput="syncFormalMetaFields()" class="w-28 bg-transparent font-bold text-slate-900 outline-none">
+                    </label>
+                </div>
+            </div>
+
+            <!-- A4 용지 비율 스크롤 영역 -->
+            <div id="formal-a4-viewport" class="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-4 flex justify-center items-start bg-slate-200/80">
+                <div id="formal-a4-scale-box" class="origin-top shadow-xl bg-white" style="width:794px;">
+                    <div id="formal-a4-sheet" class="formal-a4-sheet">
+                        <!-- 좌상단 Simply. U+ 로고 -->
+                        <div style="font-size:26px; font-weight:800; letter-spacing:-0.03em; line-height:1; margin-bottom:10px;">
+                            <span style="color:#222222;">Simply.</span>
+                            <span style="color:#E6007E; font-weight:900; margin-left:2px;">U+</span>
+                        </div>
+
+                        <!-- 제목: 견 적 서 -->
+                        <div style="text-align:center; margin:8px 0 18px;">
+                            <h1 style="font-size:34px; font-weight:500; letter-spacing:1.15em; padding-left:1.15em; color:#111111; margin:0;">견적서</h1>
+                        </div>
+
+                        <!-- 발행일 (우측 상단) -->
+                        <div style="display:flex; justify-content:flex-end; align-items:center; gap:26px; font-size:13.5px; font-weight:600; color:#111111; margin-bottom:10px; padding-right:28px;">
+                            <span>DATE :</span>
+                            <span id="formal-date-text">2026.12.4</span>
+                        </div>
+
+                        <!-- 수신 / 발신 영역 -->
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:26px;">
+                            <!-- 좌측: 수신처 및 제출 문구 -->
+                            <div style="padding-top:12px;">
+                                <div style="display:inline-flex; align-items:baseline; border-bottom:1.5px solid #111111; padding:0 10px 4px 16px; min-width:210px; justify-content:space-between; font-size:16px; font-weight:600;">
+                                    <span>수신 :</span>
+                                    <span id="formal-recipient-text" style="margin:0 10px;">호텔랑잠</span>
+                                    <span>貴下</span>
+                                </div>
+                                <p style="font-size:12px; color:#222222; margin:14px 0 0 14px; font-weight:400;">다음과 같이 견적서를 제출합니다.</p>
+                            </div>
+
+                            <!-- 우측: 본사 팀/담당자/연락처 -->
+                            <div style="text-align:right; padding-top:46px; padding-right:4px;">
+                                <div style="font-size:14.5px; font-weight:600; color:#111111; margin-bottom:10px;">LG유플러스 본사 홈전문영업팀</div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:24px; font-size:16px; font-weight:500; margin-bottom:6px;">
+                                    <span>담당자 :</span>
+                                    <span id="formal-manager-text" style="font-weight:600;">최경호</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:18px; font-size:16px; font-weight:500;">
+                                    <span>연락처 :</span>
+                                    <span id="formal-phone-text" style="font-weight:600;">010 -8080-6802</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 중앙 대형 최종 월 납부 금액 -->
+                        <div style="text-align:center; margin:6px 0 32px;">
+                            <span id="formal-hero-total" style="font-size:38px; font-weight:700; letter-spacing:-0.01em; color:#000000;">0</span>
+                            <span style="font-size:20px; font-weight:500; color:#111111; margin-left:14px;">원</span>
+                            <span style="font-size:10.5px; font-weight:600; color:#222222; margin-left:6px;">&lt;VAT포함&gt;</span>
+                        </div>
+
+                        <!-- ■ 요금 헤더 및 노란색 총회선수 배너 -->
+                        <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:2px;">
+                            <div style="font-size:17px; font-weight:600; color:#111111; padding-bottom:3px; display:flex; align-items:center; gap:6px;">
+                                <span style="display:inline-block; width:13px; height:13px; background:#111111;"></span>
+                                <span>요금</span>
+                            </div>
+                            <!-- 노란색 총회선수 박스 (수량 열 상단에 맞춘 위치) -->
+                            <div style="display:flex; align-items:center; margin-right:21%; background:#FFFF00; padding:4px 0; min-width:166px; font-size:13.5px; font-weight:700; color:#111111;">
+                                <span style="flex:1; text-align:center;">총회선수</span>
+                                <span id="formal-total-lines" style="width:76px; text-align:center;">0</span>
+                            </div>
+                        </div>
+
+                        <!-- 요금 상세 테이블 -->
+                        <table class="formal-rate-table">
+                            <colgroup>
+                                <col style="width:17%;">
+                                <col style="width:19%;">
+                                <col style="width:32%;">
+                                <col style="width:11%;">
+                                <col style="width:10%;">
+                                <col style="width:11%;">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>구분</th>
+                                    <th>상품명</th>
+                                    <th>규격 및 사양</th>
+                                    <th class="col-qty-header">수량 (입력)</th>
+                                    <th>단가금액</th>
+                                    <th>최종금액</th>
+                                </tr>
+                            </thead>
+                            <tbody id="formal-rate-tbody"></tbody>
+                            <tfoot>
+                                <tr class="summary-row-sub">
+                                    <td colspan="5" style="text-align:center;">월이용료 (VAT별도)</td>
+                                    <td id="formal-subtotal-cell" style="text-align:right; font-weight:600;">0</td>
+                                </tr>
+                                <tr class="summary-row-total">
+                                    <td colspan="5" style="text-align:center;">최종금액 (VAT포함)</td>
+                                    <td id="formal-grandtotal-cell" style="text-align:right; font-weight:800;">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <!-- ■ 사은품 및 특이사항 -->
+                        <div style="margin-top:26px;">
+                            <div style="font-size:17px; font-weight:600; color:#111111; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                                <span style="display:inline-block; width:13px; height:13px; background:#111111;"></span>
+                                <span>사은품 및 특이사항</span>
+                            </div>
+                            <div style="border:1.5px solid #111111; padding:18px 20px 20px; font-size:12.5px; line-height:2.0; color:#111111;">
+                                <div>- LG유플러스 광케이블 <span style="color:#E60000; font-weight:500;">공사료 및 설치비 전액 면제</span> (최소 200만원)</div>
+                                <div>- <span style="color:#E60000; font-weight:500;">통합리모컨</span> 객실 당 <span style="color:#E60000; font-weight:500;">제공</span></div>
+                                <div>- 전 객실 <span style="color:#E60000; font-weight:500;">기가와이파이 제공</span> 및 본사 AS 가능</div>
+                                <div style="display:flex; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                                    <span>- LG U+특별 지원금</span>
+                                    <span style="display:inline-flex; align-items:baseline; justify-content:flex-end; background:#FFFF00; color:#FF0000; font-weight:800; padding:1px 10px 2px 32px; margin:0 8px 0 22px; min-width:175px; line-height:1.25;">
+                                        <span id="formal-voucher-amount" style="font-size:21px; letter-spacing:-0.01em;">0</span>
+                                        <span style="font-size:17px; margin-left:6px;">원</span>
+                                    </span>
+                                    <span>지급 ( 신세계 or 홈플러스 상품권 )</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 액션 버튼 바 -->
+            <div class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="printFormalEstimateAsPdf()" class="flex-1 bg-uplus hover:bg-pink-700 text-white py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md flex items-center justify-center gap-1 transition-all active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+                    </svg>
+                    <span>A4 PDF 저장 / 인쇄</span>
+                </button>
+                <button type="button" onclick="captureFormalEstimateAsPng(this)" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black shadow-md flex items-center justify-center gap-1 transition-all active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                    </svg>
+                    <span>A4 이미지 저장 (PNG)</span>
+                </button>
+                <button type="button" onclick="closeFormalEstimateModal()" class="px-3.5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition-colors shrink-0">
+                    닫기
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- ========================================================================= -->
@@ -846,10 +1109,15 @@
                 });
             }
 
-            // ESC 키로 로드맵 팝업 닫기
+            // ESC 키로 로드맵 및 공식 견적서 팝업 닫기
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeRoadmapModal();
+                if (e.key === 'Escape') {
+                    closeRoadmapModal();
+                    closeFormalEstimateModal();
+                }
             });
+
+            window.addEventListener('resize', adjustFormalA4Scale);
 
             updateSimTable();
         });
@@ -1088,6 +1356,13 @@
                 internetQty,
                 tvType,
                 tvTotal,
+                tvMainQty,
+                tvSubQty,
+                freeWifi,
+                freeUHD3,
+                isUHD4,
+                subtotal,
+                vat,
                 grandTotal,
                 totalVoucher,
                 hasExtraSupport,
@@ -2144,6 +2419,274 @@
             const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
             showToast('인쇄 창에서 대상 프린터를 [PDF로 저장]으로 선택하세요.');
             await executeVectorPrint(`LGUplus_${latestSimState.contract}년약정_상세로드맵_A4_${dateStr}`);
+        }
+
+        // =========================================================================
+        // ★ [9. 공식 A4 견적서 팝업 (시뮬레이터 실시간 연동 · A4 인쇄/PNG 저장)] ★
+        // =========================================================================
+        function formatFormalDate(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate.replace(/-/g, '.');
+            return `${parts[0]}.${parseInt(parts[1], 10)}.${parseInt(parts[2], 10)}`;
+        }
+
+        function syncFormalMetaFields() {
+            const recipient = document.getElementById('formal-input-recipient')?.value || '';
+            const manager = document.getElementById('formal-input-manager')?.value || '';
+            const phone = document.getElementById('formal-input-phone')?.value || '';
+
+            const recEl = document.getElementById('formal-recipient-text');
+            const mgrEl = document.getElementById('formal-manager-text');
+            const phEl = document.getElementById('formal-phone-text');
+            if (recEl) recEl.innerText = recipient;
+            if (mgrEl) mgrEl.innerText = manager;
+            if (phEl) phEl.innerText = phone;
+        }
+
+        function adjustFormalA4Scale() {
+            const modal = document.getElementById('formal-estimate-modal');
+            const viewport = document.getElementById('formal-a4-viewport');
+            const scaleBox = document.getElementById('formal-a4-scale-box');
+            const sheet = document.getElementById('formal-a4-sheet');
+            if (!modal || modal.classList.contains('hidden') || !viewport || !scaleBox || !sheet) return;
+
+            const style = window.getComputedStyle(viewport);
+            const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+            const availW = Math.max(280, viewport.clientWidth - padX);
+            const baseW = 794;
+            const scale = Math.min(1, availW / baseW);
+
+            scaleBox.style.transform = `scale(${scale.toFixed(4)})`;
+            scaleBox.style.transformOrigin = 'top center';
+            const naturalH = sheet.offsetHeight || 1123;
+            scaleBox.style.marginBottom = scale < 1 ? `-${Math.ceil(naturalH * (1 - scale))}px` : '0px';
+        }
+
+        function renderFormalEstimateModal() {
+            updateSimTable();
+            if (!latestSimState) return;
+            const s = latestSimState;
+            const db = simPriceDB[s.contract];
+
+            syncFormalMetaFields();
+
+            const rawDate = document.getElementById('sim-docDate')?.value || '';
+            document.getElementById('formal-date-text').innerText = formatFormalDate(rawDate);
+            document.getElementById('formal-hero-total').innerText = s.grandTotal.toLocaleString();
+            document.getElementById('formal-total-lines').innerText = s.tvTotal.toLocaleString();
+            document.getElementById('formal-subtotal-cell').innerText = s.subtotal.toLocaleString();
+            document.getElementById('formal-grandtotal-cell').innerText = s.grandTotal.toLocaleString();
+            document.getElementById('formal-voucher-amount').innerText = s.totalVoucher.toLocaleString();
+
+            // 인터넷 3종
+            const inetRows = [
+                { key: '광랜', name: '광랜 인터넷', data: db.internet['광랜'] },
+                { key: '기가Slim', name: '기가Slim 인터넷', data: db.internet['기가Slim'] },
+                { key: '기가1G', name: '기가1G 인터넷', data: db.internet['기가1G'] }
+            ];
+
+            // TV 2종 (주/부)
+            const isSilsok = s.tvType === '실속형';
+            const isGibon = s.tvType === '기본형';
+
+            // 장비 3종
+            const wifiPrice = simPriceDB.equipment['WIFI'].price;
+            const uhd3Price = simPriceDB.equipment['UHD3셋탑'].price;
+            const uhd4Price = simPriceDB.equipment['UHD4셋탑'].price;
+
+            const wifiQtyStr = s.freeWifi ? '' : (s.tvTotal > 0 ? s.tvTotal.toLocaleString() : '');
+            const wifiAmtStr = s.freeWifi
+                ? '<span style="color:#E60000; font-weight:700;">무료</span>'
+                : (s.tvTotal > 0 ? (s.tvTotal * wifiPrice).toLocaleString() : '');
+            const wifiDesc = s.freeWifi
+                ? '보안이 강화된 정품 통합형 WIFI (무료정책)'
+                : simPriceDB.equipment['WIFI'].desc;
+
+            let uhd3QtyStr = '';
+            let uhd3AmtStr = '';
+            if (s.freeUHD3) {
+                uhd3AmtStr = '<span style="color:#E60000; font-weight:700;">무료</span>';
+            } else if (!s.isUHD4 && s.tvTotal > 0) {
+                uhd3QtyStr = s.tvTotal.toLocaleString();
+                uhd3AmtStr = (s.tvTotal * uhd3Price).toLocaleString();
+            }
+
+            const uhd4QtyStr = (s.isUHD4 && s.tvTotal > 0) ? s.tvTotal.toLocaleString() : '';
+            const uhd4AmtStr = (s.isUHD4 && s.tvTotal > 0) ? (s.tvTotal * uhd4Price).toLocaleString() : '';
+
+            let html = '';
+
+            // 1~3행: 인터넷 3종 + 좌측 멀티라인 구분(rowspan=7)
+            inetRows.forEach((item, idx) => {
+                const selected = s.internetType === item.key && s.internetQty > 0;
+                const qtyStr = selected ? s.internetQty.toLocaleString() : '';
+                const amtStr = selected ? (s.internetQty * item.data.price).toLocaleString() : '';
+                const rowClass = idx === 0 ? 'section-top-border' : '';
+                html += `<tr class="${rowClass}">`;
+                if (idx === 0) {
+                    html += `<td rowspan="7" class="group-cell">멀티라인<br>(1:8)<br>${s.contract}년약정</td>`;
+                }
+                html += `
+                    <td style="text-align:center;">${item.name}</td>
+                    <td>${item.data.desc}</td>
+                    <td class="col-qty-cell">${qtyStr}</td>
+                    <td style="text-align:right;">${item.data.price.toLocaleString()}</td>
+                    <td style="text-align:right;">${amtStr}</td>
+                </tr>`;
+            });
+
+            // 4~5행: 실속형 주/부
+            html += `
+                <tr>
+                    <td style="text-align:center;">실속형 / 주</td>
+                    <td rowspan="2">${db.tv['실속형'].desc}</td>
+                    <td class="col-qty-cell">${isSilsok && s.tvMainQty > 0 ? s.tvMainQty.toLocaleString() : ''}</td>
+                    <td style="text-align:right;">${db.tv['실속형'].main.toLocaleString()}</td>
+                    <td style="text-align:right;">${isSilsok && s.tvMainQty > 0 ? (s.tvMainQty * db.tv['실속형'].main).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                    <td style="text-align:center;">실속형 / 부</td>
+                    <td class="col-qty-cell">${isSilsok && s.tvSubQty > 0 ? s.tvSubQty.toLocaleString() : ''}</td>
+                    <td style="text-align:right;">${db.tv['실속형'].sub.toLocaleString()}</td>
+                    <td style="text-align:right;">${isSilsok && s.tvSubQty > 0 ? (s.tvSubQty * db.tv['실속형'].sub).toLocaleString() : ''}</td>
+                </tr>
+            `;
+
+            // 6~7행: 기본형 주/부
+            html += `
+                <tr>
+                    <td style="text-align:center;">기본형 / 주</td>
+                    <td rowspan="2">${db.tv['기본형'].desc}</td>
+                    <td class="col-qty-cell">${isGibon && s.tvMainQty > 0 ? s.tvMainQty.toLocaleString() : ''}</td>
+                    <td style="text-align:right;">${db.tv['기본형'].main.toLocaleString()}</td>
+                    <td style="text-align:right;">${isGibon && s.tvMainQty > 0 ? (s.tvMainQty * db.tv['기본형'].main).toLocaleString() : ''}</td>
+                </tr>
+                <tr class="section-bottom-border">
+                    <td style="text-align:center;">기본형 / 부</td>
+                    <td class="col-qty-cell">${isGibon && s.tvSubQty > 0 ? s.tvSubQty.toLocaleString() : ''}</td>
+                    <td style="text-align:right;">${db.tv['기본형'].sub.toLocaleString()}</td>
+                    <td style="text-align:right;">${isGibon && s.tvSubQty > 0 ? (s.tvSubQty * db.tv['기본형'].sub).toLocaleString() : ''}</td>
+                </tr>
+            `;
+
+            // 8~10행: 장비 (WIFI / 구글셋탑 / UHD4셋탑)
+            html += `
+                <tr class="section-top-border">
+                    <td rowspan="3" class="group-cell">장비</td>
+                    <td style="text-align:center;">WIFI</td>
+                    <td>${wifiDesc}</td>
+                    <td class="col-qty-cell">${wifiQtyStr}</td>
+                    <td style="text-align:right;">${wifiPrice.toLocaleString()}</td>
+                    <td style="text-align:${s.freeWifi ? 'center' : 'right'};">${wifiAmtStr}</td>
+                </tr>
+                <tr>
+                    <td style="text-align:center;">구글셋탑</td>
+                    <td>${simPriceDB.equipment['UHD3셋탑'].desc}</td>
+                    <td class="col-qty-cell">${uhd3QtyStr}</td>
+                    <td style="text-align:right;">${uhd3Price.toLocaleString()}</td>
+                    <td style="text-align:${s.freeUHD3 ? 'center' : 'right'};">${uhd3AmtStr}</td>
+                </tr>
+                <tr class="section-bottom-border">
+                    <td style="text-align:center;">UHD4셋탑</td>
+                    <td>${simPriceDB.equipment['UHD4셋탑'].desc}</td>
+                    <td class="col-qty-cell col-qty-last">${uhd4QtyStr}</td>
+                    <td style="text-align:right;">${uhd4Price.toLocaleString()}</td>
+                    <td style="text-align:right;">${uhd4AmtStr}</td>
+                </tr>
+            `;
+
+            const tbody = document.getElementById('formal-rate-tbody');
+            if (tbody) tbody.innerHTML = html;
+        }
+
+        function openFormalEstimateModal() {
+            renderFormalEstimateModal();
+            const modal = document.getElementById('formal-estimate-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                requestAnimationFrame(() => adjustFormalA4Scale());
+            }
+        }
+
+        function closeFormalEstimateModal() {
+            const modal = document.getElementById('formal-estimate-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+        }
+
+        async function printFormalEstimateAsPdf() {
+            const sheet = document.getElementById('formal-a4-sheet');
+            const printRoot = document.getElementById('print-root');
+            if (!sheet || !printRoot) return;
+
+            renderFormalEstimateModal();
+            printRoot.innerHTML = '';
+
+            const page = document.createElement('div');
+            page.className = 'print-a4-page';
+            const clone = sheet.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.classList.add('formal-a4-print-page');
+            page.appendChild(clone);
+            printRoot.appendChild(page);
+
+            const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
+            const recipient = (document.getElementById('formal-input-recipient')?.value || '고객사').trim().replace(/\s+/g, '_');
+            showToast('인쇄 창에서 대상 프린터를 [PDF로 저장]으로 선택하세요. (A4 1장)');
+            await executeVectorPrint(`LGUplus_공식견적서_${recipient}_${dateStr}`);
+        }
+
+        async function captureFormalEstimateAsPng(btn) {
+            const sheet = document.getElementById('formal-a4-sheet');
+            if (!sheet) return;
+
+            renderFormalEstimateModal();
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = 'A4 이미지 생성 중... ⏳';
+            btn.style.pointerEvents = 'none';
+            btn.style.opacity = '0.8';
+
+            const host = document.createElement('div');
+            host.style.cssText = 'position:fixed; left:-99999px; top:0; width:794px; background:#ffffff; z-index:-1;';
+            document.body.appendChild(host);
+
+            try {
+                const clone = sheet.cloneNode(true);
+                clone.removeAttribute('id');
+                clone.style.width = '794px';
+                clone.style.minHeight = '1123px';
+                host.appendChild(clone);
+
+                let profile = getOptimalCaptureProfile();
+                let canvas;
+                try {
+                    canvas = await renderElementToCrispCanvas(host, profile);
+                } catch (e) {
+                    profile = { dpi: 250, targetScale: 2.0, maxDim: 3200, maxArea: 10000000 };
+                    canvas = await renderElementToCrispCanvas(host, profile);
+                }
+
+                const blob = await canvasToHighResPngBlob(canvas, profile.dpi);
+                const dateStr = document.getElementById('sim-docDate')?.value.replace(/-/g, '') || 'date';
+                const recipient = (document.getElementById('formal-input-recipient')?.value || '고객사').trim().replace(/\s+/g, '_');
+                await downloadOrShareBlobs([
+                    { blob, fileName: `LGUplus_공식견적서_${recipient}_${dateStr}_A4.png` }
+                ]);
+                showToast('공식 A4 견적서 이미지가 저장되었습니다.');
+            } catch (err) {
+                console.error('공식 A4 견적서 캡처 오류:', err);
+                showToast('이미지 생성 중 오류가 발생했습니다. PDF 저장을 이용해 주세요.');
+            } finally {
+                host.remove();
+                btn.innerHTML = originalHTML;
+                btn.style.pointerEvents = 'auto';
+                btn.style.opacity = '1';
+            }
         }
     </script>
 </body>
